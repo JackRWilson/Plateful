@@ -33,8 +33,13 @@ export function allTags(meals: Meal[]): string[] {
 }
 
 // Hands an imported recipe to the editor without writing it to the library first.
-let pending: MealDraft | null = null
-export const setPendingDraft = (draft: MealDraft | null) => {
-  pending = draft
+interface PendingDraft {
+  draft: MealDraft
+  /** Photos the recipe was read from, shown beside the form for checking. */
+  scans: Blob[]
+}
+let pending: PendingDraft | null = null
+export const setPendingDraft = (draft: MealDraft | null, scans: Blob[] = []) => {
+  pending = draft && { draft, scans }
 }
 export const peekPendingDraft = () => pending

@@ -15,7 +15,7 @@ export const UNITS: Unit[] = [
   { id: 'tsp', kind: 'volume', base: 4.92892, aliases: ['teaspoon', 'teaspoons', 'tsps', 'tsp.'] },
   { id: 'tbsp', kind: 'volume', base: 14.78676, aliases: ['tablespoon', 'tablespoons', 'tbsps', 'tbs', 'tbsp.', 'tblsp'] },
   { id: 'fl oz', kind: 'volume', base: 29.57353, aliases: [] },
-  { id: 'cup', plural: 'cups', kind: 'volume', base: 236.588, aliases: ['cups', 'c.'] },
+  { id: 'cup', plural: 'cups', kind: 'volume', base: 236.588, aliases: ['cups', 'c.', 'c'] },
   { id: 'pint', plural: 'pints', kind: 'volume', base: 473.176, aliases: ['pints', 'pt'] },
   { id: 'quart', plural: 'quarts', kind: 'volume', base: 946.353, aliases: ['quarts', 'qt'] },
   { id: 'gallon', plural: 'gallons', kind: 'volume', base: 3785.41, aliases: ['gallons', 'gal'] },
@@ -53,8 +53,8 @@ export const PACKAGED_UNITS = new Set(['can', 'jar', 'bottle', 'package', 'bag',
 /** Resolves "Tablespoons", "tbsp." or "T" to a unit id, or null if it is not a unit. */
 export function matchUnit(word: string): string | null {
   // Recipe shorthand where case is the only difference between the two.
-  if (word === 'T') return 'tbsp'
-  if (word === 't') return 'tsp'
+  if (/^T\.?$/.test(word)) return 'tbsp'
+  if (/^t\.?$/.test(word)) return 'tsp'
   return byAlias.get(word.toLowerCase()) ?? null
 }
 

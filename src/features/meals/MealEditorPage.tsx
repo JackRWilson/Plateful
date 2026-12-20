@@ -38,7 +38,9 @@ const numberText = (n: number | null) => (n === null ? '' : String(n))
 export function MealEditorPage({ id }: { id?: string }) {
   const { meals, mealMap } = useData()
   const [meal] = useState(() => (id ? mealMap.get(id) : undefined))
-  const [imported] = useState(() => (id ? null : peekPendingDraft()))
+  const [pending] = useState(() => (id ? null : peekPendingDraft()))
+  const imported = pending?.draft ?? null
+  const [scanUrls] = useState(() => (pending?.scans ?? []).map((s) => URL.createObjectURL(s)))
   const [start] = useState(() => {
     const d = meal ?? imported ?? emptyDraft()
     return {
@@ -173,6 +175,11 @@ export function MealEditorPage({ id }: { id?: string }) {
       {imported && imported.ingredients.length + imported.steps.length > 0 && (
         <p className="card note">Check the recipe against the original before saving. Amounts are the most likely thing to be misread.</p>
       )}
+      {scanUrls.map((url) => (
+        <a key={url} href={url} target="_blank" rel="noreferrer">
+          <img className="scan" src={url} alt="Your recipe photo. Opens full size." />
+        </a>
+      ))}
 
       <div className={photoUrl ? 'photo-field has-photo' : 'photo-field'}>
         {photoUrl && <img src={photoUrl} alt="" />}
@@ -247,6 +254,7 @@ export function MealEditorPage({ id }: { id?: string }) {
                 </button>
               </div>
               {error && <small className="error">{error}</small>}
+              {!error && scanUrls.length > 0 && !r.amount.trim() && r.unit && <small className="warn">The amount wasn’t readable</small>}
             </div>
           )
         })}

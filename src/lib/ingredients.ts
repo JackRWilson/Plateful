@@ -25,6 +25,12 @@ export function parseIngredientLine(line: string): Ingredient {
   }
 
   if (quantity !== null) {
+    // "1 28 oz chopped tomatoes": one package of that size.
+    const pack = rest.match(/^(\d+(?:\.\d+)?)[\s-]?(oz|ounces?|g|ml|lbs?)\.? (?!can|jar|bag|box|pack|bottle)(.+)$/i)
+    if (pack) {
+      unit = /tomato|bean|broth|stock|milk|corn|chickpea|pumpkin|chil|sauce/i.test(pack[3]) ? 'can' : 'package'
+      return { id: uid(), quantity, unit, name: `${pack[3]} (${pack[1]} ${pack[2]})` }
+    }
     // "1 (14 oz) can tomatoes": keep the pack size, but after the name.
     const paren = rest.match(/^(\([^)]*\))\s*(.+)$/)
     if (paren) {
@@ -48,6 +54,12 @@ export function parseIngredientLine(line: string): Ingredient {
     if (unitGroup(unit) === 'weight') rest = rest.replace(/^(pack|packet|ball|can|tin|jar|bag|tub)s? (?=\S)/i, '')
     rest = rest.replace(/^of /i, '')
   }
+  // "tsp nutmeg": the amount is missing, but the unit still says what it measures.
+  const bare = quantity === null && rest.match(/^(tsp|tbsp|cups?|cans?|cloves?|[ctT])\.? (?=\p{L}{3})/u)
+  if (bare) {
+    unit = matchUnit(bare[1]) ?? ''
+    rest = rest.slice(bare[0].length)
+  }
   return { id: uid(), quantity, unit, name: rest + note }
 }
 
@@ -58,7 +70,7 @@ export const parseIngredientLines = (text: string): Ingredient[] =>
     .map(parseIngredientLine)
 
 const PREP =
-  /\b(finely|roughly|thinly|coarsely|lightly|freshly|chopped|diced|minced|sliced|halved|quartered|cubed|peeled|fresh|large|medium|small|ripe|optional)\b/gi
+  /\b(finely|roughly|thinly|coarsely|lightly|freshly|chopped|diced|minced|sliced|halved|quartered|cubed|peeled|fresh|large|medium|small|lg|med|sm|ripe|optional)\b/gi
 /** Segments with nothing but these describe the food that follows the comma. */
 const ONLY_DESCRIPTORS = /^(\s|-|and|boneless|skinless|bone-in|skin-on|extra|firm|dry|unsalted|salted)*$/i
 

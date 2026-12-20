@@ -1,17 +1,10 @@
-// Copies the Tesseract OCR engine and English language data out of node_modules
-// into public/ocr, so recipe photos are read on-device without any CDN.
-import { copyFile, mkdir } from 'node:fs/promises'
+// Copies the ONNX runtime out of node_modules into public/ocr, so recipe photos
+// are read on-device without any CDN. The models themselves live in public/models.
+import { copyFile, mkdir, rm } from 'node:fs/promises'
 
 const out = new URL('../public/ocr/', import.meta.url)
-const modules = new URL('../node_modules/', import.meta.url)
+const dist = new URL('../node_modules/onnxruntime-web/dist/', import.meta.url)
 
-const files = [
-  'tesseract.js/dist/worker.min.js',
-  'tesseract.js-core/tesseract-core-lstm.wasm.js',
-  'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
-  'tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
-  '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
-]
-
+await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
-await Promise.all(files.map((f) => copyFile(new URL(f, modules), new URL(f.split('/').pop(), out))))
+for (const file of ['ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs']) await copyFile(new URL(file, dist), new URL(file, out))

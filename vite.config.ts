@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import { defaultClientConditions } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
@@ -9,6 +10,9 @@ const base = process.env.BASE_PATH ?? '/Plateful/'
 
 export default defineConfig({
   base,
+  worker: { format: 'es' },
+  // Use the runtime files in public/ocr rather than bundling a second copy.
+  resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
@@ -36,14 +40,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['ocr/**'],
+        globIgnores: ['ocr/**', 'models/**'],
         navigateFallback: 'index.html',
-        // The OCR engine is ~7 MB, so it is cached on first use, not on install.
+        // The OCR engine is ~37 MB, so it is cached on first use, not on install.
         runtimeCaching: [
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/ocr/'),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(ocr|models)\//.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'plateful-ocr', cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'plateful-ocr-2', cacheableResponse: { statuses: [200] } },
           },
         ],
       },

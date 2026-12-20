@@ -33,10 +33,10 @@ Bump `version` in `package.json` (`npm version minor --no-git-tag-version`). Set
 | `src/components` | Shared UI |
 
 - **The grocery list is calculated, not stored.** `buildGroceryList` derives it from the plan and recipes each time. Only ticks, hand-added items and aisle choices are saved. If the plan later needs more than you ticked off, the item unticks itself and says why.
-- **Recipe photos** are read on the device by [Tesseract.js](https://github.com/naptha/tesseract.js). The engine is served with the app and cached after first use. It handles print well and handwriting poorly.
+- **Recipe photos** are read on the device, handwriting included, by [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) models running in a worker on [ONNX Runtime Web](https://onnxruntime.ai). Nothing is uploaded. The models (22 MB) and runtime (15 MB) are served with the app and cached after first use. `src/lib/ocr` goes photo → lines (`engine`) → columns and reading order (`layout`) → recipe words (`correct`) → amounts (`amounts`). Neat handwriting and print read well; flowing cursive does not.
 - **Recipe links** are read directly when a site allows it. Many sites block cross-origin requests and a static app can't get around that, so the fallback is pasting the recipe or using the bundled bookmarklet.
 - **Changing the database schema:** add the next `version()` in `src/db/db.ts`. Never edit a released version.
 
 ## Credits
 
-Fonts are Gabarito and Figtree (SIL Open Font License).
+Text recognition uses PP-OCRv6 by the PaddlePaddle authors (Apache 2.0, see `public/models/LICENSE`). The recognition model is modified: `scripts/slim-ocr-model.py` removes its non-Latin characters. Fonts are Gabarito and Figtree (SIL Open Font License).

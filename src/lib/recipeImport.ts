@@ -1,5 +1,6 @@
 import { emptyDraft, type MealDraft } from '../db/meals'
 import { parseIngredientLine, parseIngredientLines } from './ingredients'
+import { cleanScannedIngredient } from './ocr/amounts'
 
 export class BlockedError extends Error {}
 
@@ -155,13 +156,67 @@ const HEADING = {
 }
 const STEP_NUMBER = /^(?:step\s*)?\d{1,2}\s*[.):]\s+|^step\s+\d{1,2}\s+/i
 const stripStepNumber = (s: string) => s.replace(STEP_NUMBER, '').replace(/^[•·▪*]\s*/, '').trim()
-const startsWithAmount = (l: string) => /^[•·▪*\-–▢☐□\s]*(\d|[¼½¾⅓⅔⅛⅜⅝⅞]|an? (pinch|handful|dash))/i.test(l) && !STEP_NUMBER.test(l)
+const startsWithAmount = (l: string) => /^[•·▪*\-–▢☐□\s]*(\d|[¼½¾⅓⅔⅛⅜⅝⅞]|an? (pinch|handful|dash)|(tsp|tbsp|[ct])\.? [a-z]{3})/i.test(l) && !STEP_NUMBER.test(l)
 
-/** Best-effort split of OCR output or copied text. The user always reviews the result. */
-export function recipeFromText(text: string, url: string | null = null): MealDraft | null {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
-  if (!lines.length) return null
+/** Blanks printed on recipe cards. Longer labels first, so "cook time" is not read as a title. */
+const CARD_LABEL = /\b(from the kitchen of|from|recipe(?: for)?|serves|servings|yield|makes|oven temp(?:erature)?|prep(?:aration)? time|cook(?:ing)? time|total time)\b\s*[:.]*\s*/gi
 
+interface CardFields {
+  name?: string
+  servings?: number | null
+  prep?: number | null
+  cook?: number | null
+}
+
+const spokenMinutes = (s: string) => {
+  const hours = Number(s.match(/(\d+(?:\.\d+)?)\s*h/i)?.[1] ?? 0)
+  const minutes = Number(s.match(/(\d+)\s*m/i)?.[1] ?? (hours ? 0 : s.match(/\d+/)?.[0] ?? 0))
+  return Math.round(hours * 60 + minutes) || null
+}
+
+/** "4-6" often loses its dash, and nobody serves 46. */
+const cardServings = (s: string) => {
+  const digits = s.match(/\d+/)?.[0]
+  if (!digits) return null
+  return Number(/^[1-9]{2}$/.test(digits) && digits[0] < digits[1] && Number(digits) > 24 && Number(digits) % 12 ? digits[0] : digits) || null
+}
+
+/** Takes the filled-in blanks of a recipe card out of the lines above the ingredients. */
+function takeCardFields(lines: string[]): { fields: CardFields; rest: string[] } {
+  const fields: CardFields = {}
+  const rest: string[] = []
+  for (const line of lines) {
+    const labels = [...line.matchAll(CARD_LABEL)]
+    // A label opens the line and is either in capitals or followed by a colon or number; "From-scratch rolls" is a title.
+    const first = labels[0]
+    if (!first || first.index > 0 || !(first[1] === first[1].toUpperCase() || /[:.]/.test(first[0]) || /^(serves|servings|makes|yield|prep|cook|total)\b.*\d/i.test(line))) {
+      rest.push(line)
+      continue
+    }
+    labels.forEach((m, i) => {
+      const value = line.slice(m.index + m[0].length, labels[i + 1]?.index).trim()
+      const label = m[1].toLowerCase()
+      if (!value) return
+      if (label.startsWith('recipe')) fields.name = value
+      else if (/^(serv|yield|makes)/.test(label)) fields.servings = cardServings(value)
+      else if (label.startsWith('prep')) fields.prep = spokenMinutes(value)
+      else if (label.startsWith('cook')) fields.cook = spokenMinutes(value)
+      else if (label.startsWith('oven')) rest.push(`Oven temperature: ${value}`)
+    })
+  }
+  return { fields, rest }
+}
+
+/**
+ * Best-effort split of copied or scanned text. The user always reviews the result.
+ * `scanned` also repairs the ways handwriting gets misread.
+ */
+export function recipeFromText(text: string, url: string | null = null, scanned = false): MealDraft | null {
+  const all = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (!all.length) return null
+  const { fields, rest: lines } = takeCardFields(all)
+
+  const isIngredient = (l: string) => startsWithAmount(scanned ? cleanScannedIngredient(l) : l)
   const ingredientsAt = lines.findIndex((l) => HEADING.ingredients.test(l))
   const stepsAt = lines.findIndex((l, i) => i > ingredientsAt && HEADING.steps.test(l))
   let name = ''
@@ -170,7 +225,10 @@ export function recipeFromText(text: string, url: string | null = null): MealDra
 
   if (ingredientsAt >= 0 || stepsAt >= 0) {
     const first = ingredientsAt >= 0 ? ingredientsAt : stepsAt
-    name = lines.slice(0, first).find((l) => /\p{L}{3}/u.test(l)) ?? ''
+    const title = lines.slice(0, first).findIndex((l) => /\p{L}{3}/u.test(l) && !isIngredient(l))
+    name = lines[title] ?? ''
+    // Only the directions are labelled: everything between the title and them is the list.
+    if (ingredientsAt < 0) ingredientLines = lines.slice(title + 1, stepsAt)
     if (ingredientsAt >= 0) ingredientLines = lines.slice(ingredientsAt + 1, stepsAt >= 0 ? stepsAt : undefined)
     if (stepsAt >= 0) stepLines = lines.slice(stepsAt + 1)
     else {
@@ -182,23 +240,33 @@ export function recipeFromText(text: string, url: string | null = null): MealDra
       }
     }
   } else {
-    const [first, ...rest] = lines
-    const body = startsWithAmount(first) ? lines : rest
+    const [first = '', ...rest] = lines
+    const body = isIngredient(first) ? lines : rest
     if (body !== lines) name = first
-    ingredientLines = body.filter(startsWithAmount)
-    stepLines = body.filter((l) => !startsWithAmount(l))
+    // Short lines in among the measured ones, like "Salt and pepper", belong to the list too.
+    // A full sentence ends the list, so "1 cup, mix well" inside the method stays there.
+    const sentence = body.findIndex((l, i) => i > 0 && !isIngredient(l) && (l.length > 40 || /^(mix|add|bake|heat|preheat|combine|stir|cream|beat|cook|place|put)\b/i.test(l)))
+    const items = sentence < 0 ? body : body.slice(0, sentence)
+    const last = items.findLastIndex(isIngredient)
+    const listed = (l: string, i: number) => i <= last && (isIngredient(l) || (l.length < 32 && !/[.!]$/.test(l) && i > body.findIndex(isIngredient)))
+    ingredientLines = body.filter(listed)
+    stepLines = body.filter((l, i) => !listed(l, i))
   }
 
   const trim = (ls: string[]) => {
     const end = ls.findIndex((l) => HEADING.end.test(l))
     return end >= 0 ? ls.slice(0, end) : ls
   }
+  if (scanned) ingredientLines = ingredientLines.map(cleanScannedIngredient)
   ingredientLines = trim(ingredientLines).filter((l) => l.length < 140 && !/:$/.test(l))
   return {
     ...emptyDraft(),
-    name: name.slice(0, 120),
+    name: (fields.name ?? name).slice(0, 120),
+    servings: fields.servings ?? null,
+    prepMinutes: fields.prep ?? null,
+    cookMinutes: fields.cook ?? null,
     ingredients: parseIngredientLines(ingredientLines.join('\n')),
-    steps: joinWrapped(trim(stepLines)),
+    steps: joinWrapped(trim(stepLines)).map((s) => (scanned ? s.replace(/(\d)[oO]\b/g, '$10') : s)),
     sourceUrl: url,
   }
 }
@@ -212,7 +280,8 @@ function joinWrapped(lines: string[]): string[] {
     const continues = previous !== undefined && !STEP_NUMBER.test(line) && (numbered || !/[.!?:)]$/.test(previous))
     const text = stripStepNumber(line)
     if (!text) continue
-    if (continues) steps[steps.length - 1] = `${previous} ${text}`
+    // A hyphen at the end of a line splits one word.
+    if (continues) steps[steps.length - 1] = /\p{L}-$/u.test(previous) ? previous.slice(0, -1) + text : `${previous} ${text}`
     else steps.push(text)
   }
   return steps

@@ -21,6 +21,11 @@ const KEYWORDS: Partial<Record<Category, string>> = {
     'baking paper,battery,bag,bleach,cling film,cleaner,detergent,dish soap,foil,napkin,paper towel,parchment paper,plastic wrap,shampoo,soap,sponge,tissue,toilet paper,toothpaste',
 }
 
+const plural = (w: string) => (w.endsWith('y') ? `${w.slice(0, -1)}ies` : /(o|s|x|ch|sh)$/.test(w) ? `${w}es` : `${w}s`)
+
+/** Every word in the aisle lists, which the photo reader uses as a dictionary. */
+export const FOOD_WORDS = Object.values(KEYWORDS).flatMap((words) => words.split(/[, ]/)).flatMap((w) => [w, plural(w)])
+
 const INDEX = Object.entries(KEYWORDS).flatMap(([category, words]) =>
   words.split(',').map((word) => ({
     length: word.length,
