@@ -11,7 +11,8 @@ import { MealsPage } from './features/meals/MealsPage'
 import { PlanPage } from './features/plan/PlanPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { DataProvider } from './lib/data'
-import { savedScroll, usePath } from './lib/router'
+import { goBack, savedScroll, usePath } from './lib/router'
+import { useSwipe } from './lib/swipe'
 
 const TABS = [
   { path: '/plan', label: 'Plan', Icon: CalendarDays },
@@ -47,6 +48,12 @@ function useUpdatePrompt() {
   }, [ready, updateServiceWorker])
 }
 
+/** Swiping right leaves settings, a recipe or an import page. The editor is left out, as a slip there could cost work. */
+function SwipeBack({ path }: { path: string }) {
+  useSwipe({ right: () => goBack(path === '/settings' ? '/plan' : '/meals') })
+  return null
+}
+
 export function App() {
   const path = usePath()
   useUpdatePrompt()
@@ -71,6 +78,7 @@ export function App() {
           </div>
         </header>
       )}
+      {!editing && /^\/(settings|import\/|meals\/.)/.test(path) && <SwipeBack path={path} />}
       <main>
         <Page path={path} />
       </main>

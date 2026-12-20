@@ -32,20 +32,29 @@ const subscribeToWeek = (l: () => void) => {
   return () => weekListeners.delete(l)
 }
 
-/** The week being viewed. Shared, so the grocery list always matches the planner. */
+/** Which way `key` last moved, for sliding new content in from that side. */
+export function useDirection(key: string): 'next' | 'previous' | '' {
+  const [last, setLast] = useState<{ key: string; way: 'next' | 'previous' | '' }>({ key, way: '' })
+  if (last.key !== key) setLast({ key, way: key > last.key ? 'next' : 'previous' })
+  return last.way
+}
+
+/** The day being viewed, and its week. Shared, so the grocery list always matches the planner. */
 export function useWeek() {
   const today = useToday()
   const { weekStartsOn } = useSettings()
-  const selected = useSyncExternalStore(subscribeToWeek, () => selectedDate)
+  const selected = useSyncExternalStore(subscribeToWeek, () => selectedDate) ?? today
   const currentWeek = startOfWeek(today, weekStartsOn)
-  const weekStart = startOfWeek(selected ?? today, weekStartsOn)
+  const weekStart = startOfWeek(selected, weekStartsOn)
 
-  const setWeek = (start: string) => {
-    // Remember a midweek date so the choice survives changing the first day of the week.
-    selectedDate = start === currentWeek ? null : addDays(start, 3)
+  const select = (date: string) => {
+    // Null follows today, even past midnight.
+    selectedDate = date === today ? null : date
     weekListeners.forEach((l) => l())
   }
-  return { today, currentWeek, weekStart, setWeek }
+  // Remember a midweek date so the choice survives changing the first day of the week.
+  const setWeek = (start: string) => select(start === currentWeek ? today : addDays(start, 3))
+  return { today, currentWeek, weekStart, setWeek, selected, select }
 }
 
 // Photo ids are never reused for a different image, so URLs can be cached by id.

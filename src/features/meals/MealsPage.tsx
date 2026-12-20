@@ -1,15 +1,18 @@
-import { Plus } from 'lucide-react'
+import { LayoutGrid, List, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { MealPhoto } from '../../components/MealPhoto'
 import { useData } from '../../lib/data'
 import { useSessionState } from '../../lib/hooks'
+import { updateSettings, useSettings } from '../../lib/settings'
 import { AddMealSheet } from './AddMealSheet'
 import { MealFilters } from './MealFilters'
 import { filterMeals, mealSummary } from './mealUtils'
 
 export function MealsPage() {
   const { meals } = useData()
+  const { mealsView } = useSettings()
+  const other = mealsView === 'grid' ? 'list' : 'grid'
   const [query, setQuery] = useSessionState('meals.query', '')
   const [tag, setTag] = useSessionState<string | null>('meals.tag', null)
   const [adding, setAdding] = useState(false)
@@ -33,12 +36,15 @@ export function MealsPage() {
       ) : (
         <>
           <MealFilters meals={meals} query={query} onQuery={setQuery} tag={activeTag} onTag={setTag}>
+            <button type="button" className="btn view-toggle" aria-label={`Show as ${other}`} title={`Show as ${other}`} onClick={() => updateSettings({ mealsView: other })}>
+              {other === 'list' ? <List /> : <LayoutGrid />}
+            </button>
             <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
               <Plus /> Add
             </button>
           </MealFilters>
           {shown.length === 0 && <p className="muted pad">No meals match. Try another word or clear the tag.</p>}
-          <ul className="meal-grid">
+          <ul className={`meal-${mealsView}`}>
             {shown.map((m) => (
               <li key={m.id}>
                 <a className="meal-card" href={`#/meals/${m.id}`}>

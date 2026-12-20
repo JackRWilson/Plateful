@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Meal, PlanEntry } from '../db/types'
 import { guessCategory } from './categories'
-import { addDays, startOfWeek } from './dates'
+import { addDays, addMonths, monthDates, startOfWeek } from './dates'
 import { buildGroceryList } from './grocery'
 import { ingredientKey, parseIngredientLine, parseIngredientLines, shoppingName } from './ingredients'
 import { formatAmount, formatQuantity, parseQuantity } from './units'
@@ -116,5 +116,19 @@ describe('grocery list', () => {
     expect(at('2026-12-21', null)).toBe(1)
     expect(at(WEEK, WEEK)).toBe(1)
     expect(at('2026-12-21', WEEK)).toBe(0)
+  })
+})
+
+describe('month view', () => {
+  it('covers whole weeks, for either first day', () => {
+    const monday = monthDates('2026-12-19', 1)
+    expect([monday[0], monday.at(-1), monday.length]).toEqual(['2026-11-30', '2027-01-03', 35])
+    const sunday = monthDates('2026-08-15', 0)
+    expect([sunday[0], sunday.at(-1), sunday.length]).toEqual(['2026-07-26', '2026-09-05', 42])
+    expect(monthDates('2027-02-01', 1)).toHaveLength(28)
+  })
+  it('steps across years', () => {
+    expect(addMonths('2026-12-01', 1)).toBe('2027-01-01')
+    expect(addMonths('2027-01-01', -1)).toBe('2026-12-01')
   })
 })

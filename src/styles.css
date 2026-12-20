@@ -45,6 +45,9 @@ h2 { font-size: 1.25rem; }
 svg.lucide { width: 22px; height: 22px; flex: none; stroke-width: 2; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 html:has(dialog[open]) { overflow: hidden; }
+/* Sideways swipes change weeks and go back, so the browser shouldn't act on them too. */
+html { overscroll-behavior-x: none; }
+main { overflow-x: clip; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }
@@ -150,6 +153,20 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .sheet .week-nav { margin: 0; }
 
 /* Plan */
+.page > .segmented { margin-bottom: 8px; }
+.slide.next { --from: 28px; animation: slide 0.2s ease-out; }
+.slide.previous { --from: -28px; animation: slide 0.2s ease-out; }
+@keyframes slide { from { transform: translateX(var(--from)); opacity: 0; } }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 8px 6px; margin-bottom: 12px; }
+.month-weekday { padding: 4px 0; text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.month-day { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 52px; padding: 4px 0; border-radius: 12px; }
+.month-number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.month-day.outside .month-number { color: var(--muted); }
+.month-day.outside .dots { opacity: 0.5; }
+.month-day[aria-pressed='true'] { background: var(--accent-soft); }
+.month-day[aria-current] .month-number { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.dots { display: flex; gap: 3px; height: 6px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .days { display: grid; gap: 8px; }
 .day-today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .day-top { position: relative; }
@@ -194,6 +211,12 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .meal-card-text { display: grid; gap: 1px; padding: 0 2px; }
 .meal-card strong { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .meal-card-text span { color: var(--muted); font-size: 0.875rem; }
+
+.view-toggle { width: 48px; padding: 0; }
+.meal-list li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.meal-list .meal-card { flex: 1; min-width: 0; grid-template-columns: 56px 1fr; align-items: center; gap: 12px; padding: 8px 0; }
+.meal-list .photo { aspect-ratio: 1; border-radius: 12px; }
+.meal-list .plate-empty { width: 36px; height: 36px; border-width: 2px; }
 
 /* Recipe */
 .detail { display: grid; gap: 18px; align-content: start; }
@@ -312,6 +335,11 @@ main:has(.groceries) ~ .toast-region { bottom: calc(var(--bottom) + 80px); }
 }
 .toast button { min-height: 36px; padding: 0 8px; margin-right: -8px; font-weight: 700; white-space: nowrap; color: light-dark(#b3c4ff, #2447c5); }
 
+/* A handle, hinting that the pop-up can be swiped away. */
+@media (max-width: 719px) {
+  .sheet-head { padding-top: 18px; }
+  .sheet-head::before { content: ''; position: absolute; top: 8px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); opacity: 0.6; }
+}
 @media (min-width: 720px) {
   .sheet { margin: auto; border-radius: 22px; }
   .meal-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px 18px; }

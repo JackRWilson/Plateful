@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useDragToClose } from '../lib/swipe'
 
 interface Props {
   title: string
@@ -8,7 +9,7 @@ interface Props {
   className?: string
 }
 
-/** A modal sheet. Native <dialog> supplies the focus trap, Escape and Android's back gesture. */
+/** A modal sheet. Native <dialog> supplies the focus trap, Escape and Android's back gesture. It can also be swiped away. */
 export function Sheet({ title, onClose, children, className = '' }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -16,6 +17,7 @@ export function Sheet({ title, onClose, children, className = '' }: Props) {
     if (!dialog.open) dialog.showModal()
     return () => dialog.close()
   }, [])
+  useDragToClose(ref, onClose)
 
   return (
     <dialog

@@ -7,10 +7,12 @@ export interface Settings {
   theme: Theme
   weekStartsOn: WeekStartDay
   hideChecked: boolean
+  planView: 'week' | 'month'
+  mealsView: 'grid' | 'list'
 }
 
 const KEY = 'plateful.settings'
-const DEFAULTS: Settings = { theme: 'system', weekStartsOn: 1, hideChecked: false }
+const DEFAULTS: Settings = { theme: 'system', weekStartsOn: 1, hideChecked: false, planView: 'week', mealsView: 'grid' }
 
 /** Keeps only known, valid values, whatever an old version or a backup file contains. */
 export function cleanSettings(raw: unknown): Settings {
@@ -19,6 +21,8 @@ export function cleanSettings(raw: unknown): Settings {
     theme: r.theme === 'light' || r.theme === 'dark' ? r.theme : 'system',
     weekStartsOn: r.weekStartsOn === 0 ? 0 : 1,
     hideChecked: r.hideChecked === true,
+    planView: r.planView === 'month' ? 'month' : 'week',
+    mealsView: r.mealsView === 'list' ? 'list' : 'grid',
   }
 }
 
