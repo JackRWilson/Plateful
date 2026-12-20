@@ -2,33 +2,12 @@ import { Download, Upload } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
 import { SubHead } from '../../components/SubHead'
+import { Segmented } from '../../components/Segmented'
 import { Sheet } from '../../components/Sheet'
 import { createBackup, parseBackup, restoreBackup, type ParsedBackup } from '../../db/backup'
 import { refileWeeks } from '../../db/groceries'
 import { toISO, type WeekStartDay } from '../../lib/dates'
 import { updateSettings, useSettings } from '../../lib/settings'
-
-interface SegmentedProps<T> {
-  label: string
-  value: T
-  options: [T, string][]
-  onChange: (v: T) => void
-}
-
-function Segmented<T extends string | number>({ label, value, options, onChange }: SegmentedProps<T>) {
-  return (
-    <div className="setting">
-      <span>{label}</span>
-      <div className="segmented" role="group" aria-label={label}>
-        {options.map(([v, text]) => (
-          <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="settings-section">
@@ -86,25 +65,31 @@ export function SettingsPage() {
       <SubHead title="Settings" back="/plan" />
 
       <Section title="Preferences">
-        <Segmented
-          label="Theme"
-          value={settings.theme}
-          options={[
-            ['system', 'System'],
-            ['light', 'Light'],
-            ['dark', 'Dark'],
-          ]}
-          onChange={(theme) => updateSettings({ theme })}
-        />
-        <Segmented<WeekStartDay>
-          label="Week starts on"
-          value={settings.weekStartsOn}
-          options={[
-            [1, 'Monday'],
-            [0, 'Sunday'],
-          ]}
-          onChange={changeWeekStart}
-        />
+        <div className="setting">
+          <span>Theme</span>
+          <Segmented
+            label="Theme"
+            value={settings.theme}
+            options={[
+              ['system', 'System'],
+              ['light', 'Light'],
+              ['dark', 'Dark'],
+            ]}
+            onChange={(theme) => updateSettings({ theme })}
+          />
+        </div>
+        <div className="setting">
+          <span>Week starts on</span>
+          <Segmented<WeekStartDay>
+            label="Week starts on"
+            value={settings.weekStartsOn}
+            options={[
+              [1, 'Monday'],
+              [0, 'Sunday'],
+            ]}
+            onChange={changeWeekStart}
+          />
+        </div>
       </Section>
 
       <Section title="Your data">
@@ -130,7 +115,7 @@ export function SettingsPage() {
         </p>
       </Section>
 
-      <p className="version">Plateful version {__APP_VERSION__}</p>
+      <p className="version">Plateful v{__APP_VERSION__}</p>
 
       {backup && (
         <Sheet title="Import backup" onClose={() => setBackup(null)}>

@@ -5,10 +5,11 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
+  className?: string
 }
 
 /** A modal sheet. Native <dialog> supplies the focus trap, Escape and Android's back gesture. */
-export function Sheet({ title, onClose, children }: Props) {
+export function Sheet({ title, onClose, children, className = '' }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -19,7 +20,7 @@ export function Sheet({ title, onClose, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={`sheet ${className}`}
       aria-label={title}
       onCancel={(e) => {
         if (e.target !== ref.current) return

@@ -1,50 +1,73 @@
 import { Check, Plus, Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { attempt } from '../../components/feedback'
 import { FavoriteButton } from '../../components/FavoriteButton'
+import { Segmented } from '../../components/Segmented'
+import { Sheet } from '../../components/Sheet'
 import { addToPlan, emptyDraft, removeFromPlan, saveMeal } from '../../db/meals'
 import { useData } from '../../lib/data'
-import { dayName } from '../../lib/dates'
+import { dayName, dayNumber } from '../../lib/dates'
 import { filterMeals } from '../meals/mealUtils'
 
-/** Opens under a day. Tapping a meal puts it on that day, or takes it off again. */
-export function MealDropdown({ date, planned }: { date: string; planned: Set<string> }) {
+interface Props {
+  date: string
+  planned: Set<string>
+  onClose: () => void
+}
+
+/** Pop-up for choosing a day's meals. Tapping a meal puts it on that day, or takes it off again. */
+export function MealPicker({ date, planned, onClose }: Props) {
   const { meals } = useData()
   const [query, setQuery] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [])
+  const [tab, setTab] = useState<'all' | 'favorites'>('all')
 
-  const shown = filterMeals(meals, query)
+  const shown = filterMeals(tab === 'all' ? meals : meals.filter((m) => m.favorite), query)
   const name = query.trim()
   const canCreate = name !== '' && !meals.some((m) => m.name.toLowerCase() === name.toLowerCase())
   const create = () =>
     attempt(async () => {
       await addToPlan(date, await saveMeal({ ...emptyDraft(), name }))
-      setQuery('')
+      // Leave the box alone if the user is already typing the next one.
+      setQuery((q) => (q.trim() === name ? '' : q))
+      setTab('all')
     })
 
+  const emptyMessage =
+    meals.length === 0
+      ? 'No meals saved yet. Type a name above to create one, then add its recipe whenever you like.'
+      : tab === 'favorites' && !name
+        ? 'No favorites yet. Tap the star beside a meal to keep it here.'
+        : 'No meals match.'
+
   return (
-    <div className="dropdown" ref={ref}>
+    <Sheet title={`${dayName(date)} ${dayNumber(date)}`} onClose={onClose} className="picker">
       <label className="search">
         <Search aria-hidden="true" />
         <input
           type="search"
           placeholder={meals.length ? 'Search meals' : 'Type a meal name'}
-          aria-label={`Search meals for ${dayName(date)}`}
+          aria-label="Search meals"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <ul className="dropdown-list">
+      <Segmented
+        label="Show"
+        value={tab}
+        options={[
+          ['all', 'All meals'],
+          ['favorites', 'Favorites'],
+        ]}
+        onChange={setTab}
+      />
+      <ul className="picker-list">
         {shown.map((m) => {
           const on = planned.has(m.id)
           return (
             <li key={m.id}>
               <button
                 type="button"
-                className="dropdown-meal"
+                className="picker-meal"
                 aria-pressed={on}
                 onClick={() => attempt(() => (on ? removeFromPlan(date, m.id) : addToPlan(date, m.id)))}
               >
@@ -57,15 +80,15 @@ export function MealDropdown({ date, planned }: { date: string; planned: Set<str
             </li>
           )
         })}
+        {shown.length === 0 && !(canCreate && meals.length === 0) && <li className="muted pad">{emptyMessage}</li>}
         {canCreate && (
           <li>
-            <button type="button" className="dropdown-meal create" onClick={create}>
+            <button type="button" className="picker-meal create" onClick={create}>
               <Plus /> Create “{name}”
             </button>
           </li>
         )}
       </ul>
-      {meals.length === 0 && !name && <p className="muted">No meals saved yet. Type a name to create one here, then add its recipe whenever you like.</p>}
-    </div>
+    </Sheet>
   )
 }
