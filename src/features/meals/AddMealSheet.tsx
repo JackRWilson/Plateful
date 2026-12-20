@@ -32,31 +32,19 @@ export function AddMealSheet({ date, onClose }: Props) {
       <div className="option-list">
         <a className="option" href={`#/meals/new${day}`}>
           <PencilLine />
-          <span>
-            <strong>Type it in</strong>
-            <span>Start with a blank recipe</span>
-          </span>
+          <strong>Type it in</strong>
         </a>
         <a className="option" href={`#/import/link${day}`}>
           <Link2 />
-          <span>
-            <strong>From a website</strong>
-            <span>Use a link or copied recipe text</span>
-          </span>
+          <strong>From a website</strong>
         </a>
         <a className="option" href={`#/import/photo${day}`}>
           <Camera />
-          <span>
-            <strong>From a recipe photo</strong>
-            <span>Read the text in a cookbook page or card</span>
-          </span>
+          <strong>Scan a recipe</strong>
         </a>
         <label className="option">
           <Image />
-          <span>
-            <strong>From a photo of the meal</strong>
-            <span>Add the recipe now or later</span>
-          </span>
+          <strong>Start with a meal photo</strong>
           <input type="file" accept="image/*" className="visually-hidden" onChange={(e) => startFromPhoto(e.target.files?.[0])} />
         </label>
       </div>

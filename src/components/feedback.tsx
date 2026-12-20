@@ -30,7 +30,7 @@ export const toast = (message: string, action?: Toast['action']) => toastStore.s
 
 interface Confirm {
   title: string
-  body: ReactNode
+  body?: ReactNode
   confirmLabel: string
   cancelLabel?: string
   danger?: boolean
@@ -51,7 +51,7 @@ export async function attempt(action: () => Promise<unknown>): Promise<boolean> 
   } catch (error) {
     console.error(error)
     const full = error instanceof Error && /quota/i.test(`${error.name} ${error.message}`)
-    toast(full ? 'Not saved: this device is out of storage space.' : 'That didn’t save. Please try again.')
+    toast(full ? 'Not saved. Your device is full.' : 'That didn’t work. Try again.')
     return false
   }
 }
@@ -93,7 +93,7 @@ export function FeedbackHost() {
       </div>
       {ask && (
         <Sheet title={ask.title} onClose={() => answer(false)}>
-          <div className="sheet-body">{ask.body}</div>
+          {ask.body && <div className="sheet-body">{ask.body}</div>}
           <div className="sheet-actions">
             <button type="button" className="btn" onClick={() => answer(false)}>
               {ask.cancelLabel ?? 'Cancel'}

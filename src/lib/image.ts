@@ -11,7 +11,7 @@ async function drawImage(file: Blob, maxSize: number): Promise<HTMLCanvasElement
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    throw new Error('This browser can’t open that image. Try a JPEG or PNG.')
+    throw new Error('Can’t open that image. Try a JPEG or PNG.')
   }
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')

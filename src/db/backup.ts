@@ -75,10 +75,10 @@ export function parseBackup(text: string): ParsedBackup {
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new Error('That file isn’t a Plateful backup, or it was cut short.')
+    throw new Error('That file isn’t a Plateful backup, or it’s damaged.')
   }
   if (raw?.app !== 'plateful') throw new Error('That file isn’t a Plateful backup.')
-  if (raw.version !== 1) throw new Error('That backup came from a newer version of Plateful. Update the app and try again.')
+  if (raw.version !== 1) throw new Error('Update Plateful to open that backup.')
 
   const photos = rows(raw.photos).flatMap((p): Photo[] => {
     try {

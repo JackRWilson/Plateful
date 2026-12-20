@@ -21,18 +21,13 @@ async function deleteWithWarning(meal: Meal) {
   const days = [...new Set(planned.map((e) => shortDay(e.date)))]
   const ok = await confirm({
     title: `Delete ${meal.name}?`,
-    body: days.length ? (
-      <>
-        <p>
-          This meal is in your plan on <strong>{days.slice(0, 4).join('; ')}</strong>
-          {days.length > 4 && ` and ${days.length - 4} more days`}.
-        </p>
-        <p>Deleting it also removes it from your plan and takes its ingredients off your shopping list.</p>
-      </>
-    ) : (
-      <p>The recipe and photo will be removed from this device. This can’t be undone.</p>
+    body: days.length > 0 && (
+      <p>
+        It’s also planned for <strong>{days.slice(0, 4).join('; ')}</strong>
+        {days.length > 4 && ` and ${days.length - 4} more days`}.
+      </p>
     ),
-    confirmLabel: 'Delete meal',
+    confirmLabel: 'Delete',
     danger: true,
   })
   if (ok && (await attempt(() => deleteMeals([meal.id])))) {
@@ -51,8 +46,7 @@ export function MealDetailPage({ id }: { id: string }) {
       <div className="page">
         <SubHead title="Meal" back="/meals" />
         <div className="empty">
-          <h2>This meal isn’t in your library</h2>
-          <p>It may have been deleted.</p>
+          <h2>Meal not found</h2>
           <a className="btn btn-primary" href="#/meals">
             See all meals
           </a>
@@ -70,7 +64,7 @@ export function MealDetailPage({ id }: { id: string }) {
   const duplicate = () =>
     attempt(async () => {
       navigate(`/meals/${await duplicateMeal(meal.id)}`)
-      toast('Copy saved. You’re looking at it now.')
+      toast('Copy saved')
     })
 
   return (
@@ -102,7 +96,7 @@ export function MealDetailPage({ id }: { id: string }) {
 
       {meal.ingredients.length === 0 && meal.steps.length === 0 && (
         <div className="card note">
-          <p>No recipe yet. Add ingredients and they’ll show up on your shopping list whenever this meal is planned.</p>
+          <p>No recipe yet.</p>
           <a className="btn" href={`#/meals/${meal.id}/edit`}>
             Add recipe
           </a>

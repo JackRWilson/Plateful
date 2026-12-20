@@ -44,7 +44,7 @@ function useUpdatePrompt() {
   const { needRefresh, updateServiceWorker } = useRegisterSW()
   const [ready] = needRefresh
   useEffect(() => {
-    if (ready) toast('A new version of Plateful is ready.', { label: 'Update', run: () => void updateServiceWorker(true) })
+    if (ready) toast('Update ready', { label: 'Update', run: () => void updateServiceWorker(true) })
   }, [ready, updateServiceWorker])
 }
 

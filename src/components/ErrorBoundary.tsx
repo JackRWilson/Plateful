@@ -9,7 +9,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return (
       <main className="page empty">
         <h2>Plateful couldn’t load</h2>
-        <p>Your saved data hasn’t been changed. If this keeps happening, check that your browser allows this site to store data. Some private windows don’t.</p>
+        <p>Your recipes are safe. If it keeps happening, try outside a private window.</p>
         <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
           Reload
         </button>

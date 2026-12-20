@@ -27,10 +27,9 @@ export function MealsPage() {
       {meals.length === 0 ? (
         <div className="empty">
           <span className="plate-empty" />
-          <h2>Your library is empty</h2>
-          <p>Save a meal you already cook. Once it’s here, you can plan it and shop for it.</p>
+          <h2>No meals yet</h2>
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-            Add your first meal
+            Add a meal
           </button>
         </div>
       ) : (
@@ -43,7 +42,7 @@ export function MealsPage() {
               <Plus /> Add
             </button>
           </MealFilters>
-          {shown.length === 0 && <p className="muted pad">No meals match. Try another word or clear the tag.</p>}
+          {shown.length === 0 && <p className="muted pad">No matches</p>}
           <ul className={`meal-${mealsView}`}>
             {shown.map((m) => (
               <li key={m.id}>

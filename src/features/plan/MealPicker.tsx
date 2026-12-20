@@ -37,10 +37,10 @@ export function MealPicker({ date, planned, onClose }: Props) {
 
   const emptyMessage =
     meals.length === 0
-      ? 'No meals saved yet. Add a recipe below, or type a name above to save just that for now.'
+      ? 'No meals yet'
       : tab === 'favorites' && !name
-        ? 'No favorites yet. Tap the star beside a meal to keep it here.'
-        : 'No meals match.'
+        ? 'Star a meal to see it here'
+        : 'No matches'
 
   if (adding) return <AddMealSheet date={date} onClose={() => setAdding(false)} />
 

@@ -13,7 +13,7 @@ export const totalMinutes = (m: Pick<Meal, 'prepMinutes' | 'cookMinutes'>) => (m
 export function mealSummary(m: Meal): string {
   const time = totalMinutes(m)
   const count = m.ingredients.length
-  return [time && formatMinutes(time), count ? `${count} ingredient${count === 1 ? '' : 's'}` : 'No recipe yet'].filter(Boolean).join(' · ')
+  return [time && formatMinutes(time), count > 0 && `${count} ingredient${count === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
 }
 
 /** Every word must appear in the name, a tag, or an ingredient. */

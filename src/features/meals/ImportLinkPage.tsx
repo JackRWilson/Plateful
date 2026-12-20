@@ -60,30 +60,22 @@ export function ImportLinkPage({ date }: { date?: string }) {
         <label className="field">
           <span>Recipe link</span>
           <input type="url" inputMode="url" autoCapitalize="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" aria-invalid={problem === 'invalid'} />
-          {problem === 'invalid' && <small className="error">Enter a full web address</small>}
+          {problem === 'invalid' && <small className="error">Enter a web address</small>}
         </label>
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? 'Reading the page…' : 'Get recipe'}
+          {busy ? 'Reading…' : 'Get recipe'}
         </button>
       </form>
 
       {(problem === 'blocked' || problem === 'none') && (
         <div className="card note" role="alert">
           <p>
-            <strong>{problem === 'blocked' ? 'Plateful couldn’t read that page.' : 'No recipe data was found on that page.'}</strong>{' '}
-            {problem === 'blocked' && 'Many recipe sites block other apps from reading them. '}You can still bring it in:
+            <strong>{problem === 'blocked' ? 'Couldn’t read that site.' : 'No recipe found there.'}</strong>{' '}
+            <a href={url ?? '#'} target="_blank" rel="noreferrer">
+              Open it
+            </a>
+            , copy the recipe, and paste it below.
           </p>
-          <ol>
-            <li>
-              Open{' '}
-              <a href={url ?? '#'} target="_blank" rel="noreferrer">
-                the recipe
-              </a>
-              .
-            </li>
-            <li>Select the ingredients and method, and copy them.</li>
-            <li>Come back and paste them below.</li>
-          </ol>
         </div>
       )}
 
@@ -96,36 +88,35 @@ export function ImportLinkPage({ date }: { date?: string }) {
             setPasted(e.target.value)
             setPasteFailed(false)
           }}
-          placeholder="Recipe text, with its Ingredients and Directions headings if you can"
+          placeholder="Ingredients and directions"
         />
-        {pasteFailed && <small className="error">No recipe found in that text. Copy the ingredients and method, then try again.</small>}
+        {pasteFailed && <small className="error">No recipe found in that text</small>}
       </label>
       <button type="button" className="btn btn-block" disabled={!pasted.trim()} onClick={readPasted}>
-        Use pasted recipe
+        Use this
       </button>
       <button type="button" className="btn btn-text" onClick={() => openDraft({ ...emptyDraft(), sourceUrl: url })}>
-        Type it in myself
+        Type it in
       </button>
 
       <details className="card">
-        <summary>Save recipes faster with a bookmark</summary>
-        <p>This bookmark copies a recipe, neatly organized, from most recipe sites. It runs only on the page you’re viewing and sends nothing anywhere.</p>
+        <summary>One-tap bookmark</summary>
         <ol>
-          <li>Copy the bookmark code below.</li>
-          <li>Create any bookmark in your browser, then edit it and replace its address with the code.</li>
-          <li>On a recipe page, open the bookmark. Then paste into the box above.</li>
+          <li>Copy the code below.</li>
+          <li>Make a bookmark and set its address to the code.</li>
+          <li>Open it on a recipe page, then paste above.</li>
         </ol>
         <button
           type="button"
           className="btn btn-small"
           onClick={() =>
             navigator.clipboard.writeText(BOOKMARKLET).then(
-              () => toast('Bookmark code copied'),
-              () => toast('Couldn’t copy. Your browser blocked access to the clipboard.'),
+              () => toast('Code copied'),
+              () => toast('Couldn’t copy'),
             )
           }
         >
-          Copy bookmark code
+          Copy code
         </button>
       </details>
     </div>

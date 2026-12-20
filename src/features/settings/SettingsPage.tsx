@@ -7,6 +7,10 @@ import type { WeekStartDay } from '../../lib/dates'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { BackupSection } from './BackupSection'
 
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches
+/** iPhones, and iPads, which call themselves Macs. */
+const isApple = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="settings-section">
     <h2>{title}</h2>
@@ -55,12 +59,13 @@ export function SettingsPage() {
 
       <BackupSection />
 
-      <Section title="Install">
-        <p className="muted">
-          Plateful works offline and can live on your home screen. On iPhone, tap Share, then Add to Home Screen. On Android or a computer, choose Install
-          from the browser menu. On iPhone this also protects your recipes: Safari can erase a website’s data after a week without a visit.
-        </p>
-      </Section>
+      {!isInstalled() && (
+        <Section title="Install">
+          <p className="muted">
+            {isApple() ? 'Tap Share, then Add to Home Screen. Otherwise Safari may erase your recipes after a week unused.' : 'Choose Install from the browser menu.'}
+          </p>
+        </Section>
+      )}
 
       <p className="version">Plateful v{__APP_VERSION__}</p>
     </div>

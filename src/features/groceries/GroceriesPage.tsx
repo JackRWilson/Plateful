@@ -44,12 +44,12 @@ export function GroceriesPage() {
           <progress value={done} max={items.length} aria-label="Items picked up" />
           <div>
             <span>
-              {done} of {items.length} picked up
+              {done} of {items.length}
             </span>
             {done > 0 && (
               <>
                 <button type="button" className="btn btn-text btn-small" onClick={() => updateSettings({ hideChecked: !hideChecked })}>
-                  {hideChecked ? 'Show all' : 'Hide picked up'}
+                  {hideChecked ? 'Show all' : 'Hide checked'}
                 </button>
                 <button type="button" className="btn btn-text btn-small" onClick={() => attempt(() => uncheckAll(items, weekStart))}>
                   Uncheck all
@@ -64,13 +64,13 @@ export function GroceriesPage() {
         <div className="empty">
           <span className="plate-empty" />
           <h2>Nothing to buy yet</h2>
-          <p>Plan a few meals and their ingredients will appear here. You can also add your own items below.</p>
+          <p>Ingredients from your plan show up here.</p>
           <a className="btn btn-primary" href="#/plan">
-            Plan this week
+            Plan meals
           </a>
         </div>
       )}
-      {items && items.length > 0 && shown.length === 0 && <p className="muted pad">That’s everything on the list.</p>}
+      {items && items.length > 0 && shown.length === 0 && <p className="muted pad">All done.</p>}
 
       {CATEGORIES.map((category) => {
         const group = shown.filter((i) => i.category === category)
@@ -88,7 +88,7 @@ export function GroceriesPage() {
                     </span>
                     <span className="grocery-name">
                       {item.name}
-                      {item.increased && <small>Your plan now needs more than you picked up</small>}
+                      {item.increased && <small>You need more now</small>}
                     </span>
                     <span className="amount">{item.amount}</span>
                   </label>
@@ -151,7 +151,7 @@ function ItemSheet({ item, onClose }: { item: GroceryItem; onClose: () => void }
             ))}
           </ul>
         )}
-        {manual && <p className="muted">You added this. It stays on your list each week until you check it off.</p>}
+        {manual && <p className="muted">Stays on your list until checked off.</p>}
         <label className="field">
           <span>Aisle</span>
           <select value={item.category} onChange={(e) => attempt(() => db.categories.put({ nameKey: item.nameKey, category: e.target.value }))}>

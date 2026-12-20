@@ -21,13 +21,13 @@ export function BackupSection() {
     attempt(async () => {
       const done = await chooseFolder((missing) =>
         confirm({
-          title: 'Bring in your backup?',
-          body: <p>That folder has a backup with {countMeals(missing.meals.length)} not on this device. Add them here?</p>,
-          confirmLabel: 'Add them',
-          cancelLabel: 'No thanks',
+          title: 'Backup found',
+          body: <p>It has {countMeals(missing.meals.length)} you don’t have here.</p>,
+          confirmLabel: 'Add',
+          cancelLabel: 'Skip',
         }),
       )
-      if (done) toast('Automatic backup is on')
+      if (done) toast('Backup is on')
     })
 
   const openBackup = async (input: HTMLInputElement) => {
@@ -47,7 +47,7 @@ export function BackupSection() {
     if (mode === 'replace') {
       const ok = await confirm({
         title: 'Replace everything?',
-        body: <p>The meals, plans and shopping list on this device will be replaced with the backup. What’s here now is kept under Earlier versions.</p>,
+        body: <p>What’s here now moves to Earlier versions.</p>,
         confirmLabel: 'Replace',
         danger: true,
       })
@@ -67,14 +67,14 @@ export function BackupSection() {
         {folder ? (
           <>
             <p>
-              {folder.problem === 'paused' && 'Automatic backup is paused. Your browser needs you to allow access to the folder again.'}
-              {folder.problem === 'failed' && 'The last automatic backup didn’t work. The folder may have been moved or deleted.'}
+              {folder.problem === 'paused' && 'Backup is paused.'}
+              {folder.problem === 'failed' && 'Backup folder not found.'}
               {!folder.problem && (
                 <>
-                  Automatic backup is on. Changes are saved to the folder <strong>{folder.handle.name}</strong>.
+                  Backing up to <strong>{folder.handle.name}</strong>.
                 </>
               )}
-              {folder.savedAt && <span className="muted"> Last saved {when(folder.savedAt)}.</span>}
+              {folder.savedAt && <span className="muted"> Saved {when(folder.savedAt)}.</span>}
             </p>
             <div className="row-actions">
               {folder.problem === 'paused' && (
@@ -92,24 +92,21 @@ export function BackupSection() {
           </>
         ) : canUseFolder() ? (
           <>
-            <p>
-              Choose a folder once, and Plateful keeps a backup there after every change. Pick one that syncs, such as OneDrive or Google Drive, and your
-              recipes are safe even if this device isn’t.
-            </p>
+            <p className="muted">Best in a synced folder, like OneDrive or Google Drive.</p>
             <button type="button" className="btn btn-primary btn-block" onClick={pickFolder}>
               <FolderSync /> Turn on automatic backup
             </button>
           </>
         ) : (
-          <p>This browser doesn’t let apps save files on their own, so Plateful will remind you each week when there’s something new to back up.</p>
+          <p className="muted">You’ll get a weekly reminder to back up.</p>
         )}
 
         <div className="row-actions">
           <button type="button" className="btn" onClick={() => attempt(async () => void ((await exportBackup()) && toast('Backup saved')))}>
-            <Download /> Save a backup
+            <Download /> Back up
           </button>
           <label className="btn">
-            <Upload /> Restore a backup
+            <Upload /> Restore
             <input type="file" accept="application/json,.json" className="visually-hidden" onChange={(e) => openBackup(e.target)} />
           </label>
         </div>
@@ -117,7 +114,7 @@ export function BackupSection() {
         {versions.length > 0 && (
           <details>
             <summary>Earlier versions</summary>
-            <p className="muted">Plateful keeps these on this device by itself, so you can undo a mistake. They’re lost if your browser’s data is cleared.</p>
+            <p className="muted">Kept on this device only.</p>
             <ul className="versions">
               {versions.map((v) => (
                 <li key={v.id}>
@@ -136,11 +133,11 @@ export function BackupSection() {
         <Sheet title="Restore a backup" onClose={() => setBackup(null)}>
           <div className="sheet-body stack">
             <p>
-              This backup has {countMeals(backup.meals.length)}
-              {backup.exportedAt && ` and was made ${when(backup.exportedAt)}`}.
+              {countMeals(backup.meals.length)}
+              {backup.exportedAt && `, ${when(backup.exportedAt)}`}
             </p>
             <button type="button" className="btn btn-primary btn-block" onClick={() => restore('merge')}>
-              Add to what’s here
+              Add to my meals
             </button>
             <button type="button" className="btn btn-block" onClick={() => restore('replace')}>
               Replace everything

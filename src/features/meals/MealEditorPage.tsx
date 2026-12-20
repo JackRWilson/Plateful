@@ -75,7 +75,6 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
     setLeaveGuard(() =>
       confirm({
         title: 'Discard this recipe?',
-        body: <p>Your changes haven’t been saved.</p>,
         confirmLabel: 'Discard',
         cancelLabel: 'Keep editing',
         danger: true,
@@ -94,7 +93,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
     return (
       <div className="page">
         <SubHead title="Edit meal" back="/meals" />
-        <p className="pad muted">This meal isn’t in your library any more.</p>
+        <p className="pad muted">Meal not found</p>
       </div>
     )
   }
@@ -127,7 +126,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
 
   const nameMissing = !form.name.trim()
   const rowError = (r: IngredientRow) =>
-    badAmount(r) ? 'Use a number, like 2, 1/2 or 1.5' : r.amount.trim() && !r.name.trim() ? 'Add the ingredient’s name' : null
+    badAmount(r) ? 'Use a number, like 1/2 or 1.5' : r.amount.trim() && !r.name.trim() ? 'Add a name' : null
 
   const flagged = form.rows.filter((r) => r.review)
   const reviewNext = () => {
@@ -190,7 +189,6 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
             <strong>
               {flagged.length} ingredient{flagged.length === 1 ? '' : 's'} flagged for review
             </strong>
-            <span>Hard to read, so check {flagged.length === 1 ? 'it' : 'them'} against your photo.</span>
           </p>
           <button type="button" className="btn btn-small" onClick={reviewNext}>
             Review
@@ -198,7 +196,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
         </div>
       )}
       {flagged.length === 0 && imported && imported.ingredients.length + imported.steps.length > 0 && (
-        <p className="card note">Check the recipe against the original before saving. Amounts are the most likely thing to be misread.</p>
+        <p className="card note">Check the amounts before saving.</p>
       )}
       {scanUrls.map((url) => (
         <a key={url} href={url} target="_blank" rel="noreferrer">
@@ -222,7 +220,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
       <label className="field">
         <span>Name</span>
         <input value={form.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={showErrors && nameMissing} placeholder="Lemon chicken" />
-        {showErrors && nameMissing && <small className="error">Give the meal a name</small>}
+        {showErrors && nameMissing && <small className="error">Add a name</small>}
       </label>
 
       <div className="field-row">
@@ -325,7 +323,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
       </fieldset>
 
       <label className="field">
-        <span>Tags, separated by commas</span>
+        <span>Tags</span>
         <input value={form.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="Dinner, Quick" />
       </label>
       {suggestions.length > 0 && (

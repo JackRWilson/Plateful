@@ -4,9 +4,9 @@ import { navigate } from '../lib/router'
 import { attempt, toast } from './feedback'
 
 const MESSAGES = {
-  paused: 'Automatic backup is paused until you allow access to your backup folder again.',
-  failed: 'Plateful couldn’t save to your backup folder. It may have been moved or deleted.',
-  due: 'Your recipes are saved only on this device. Keep a backup in case something happens to it.',
+  paused: 'Backup is paused.',
+  failed: 'Backup folder not found.',
+  due: 'Your recipes aren’t backed up.',
 }
 
 /** Appears only when recipes aren't safely backed up and the user has to do something about it. */
@@ -20,17 +20,17 @@ export function BackupNotice() {
       <div className="row-actions">
         {needed === 'paused' && (
           <button type="button" className="btn btn-primary btn-small" onClick={() => attempt(resumeFolder)}>
-            Resume backup
+            Resume
           </button>
         )}
         {(needed === 'failed' || (needed === 'due' && canUseFolder())) && (
           <button type="button" className="btn btn-primary btn-small" onClick={() => navigate('/settings')}>
-            {needed === 'failed' ? 'Choose a folder' : 'Set up automatic backup'}
+            {needed === 'failed' ? 'Choose a folder' : 'Set up backup'}
           </button>
         )}
         {needed === 'due' && !canUseFolder() && (
           <button type="button" className="btn btn-primary btn-small" onClick={save}>
-            Save a backup
+            Back up
           </button>
         )}
         {needed === 'due' && (

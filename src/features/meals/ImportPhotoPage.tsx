@@ -34,13 +34,13 @@ export function ImportPhotoPage({ date }: { date?: string }) {
         setPendingDraft(draft, pages.map((p) => p.photo))
         navigate(editor, { replace: true })
       } else {
-        setProblem('No text found in that photo. Try again closer up, in brighter light.')
+        setProblem('No text found. Try closer, in better light.')
       }
     } catch (e) {
       if (signal.aborted) return
       console.error(e)
       setProblem(
-        navigator.onLine ? 'That photo couldn’t be read. Try a JPEG or PNG.' : 'Reading photos needs a connection the first time. After that it works offline.',
+        navigator.onLine ? 'Couldn’t read that photo. Try a JPEG or PNG.' : 'The first scan needs a connection.',
       )
     }
     if (!signal.aborted) setProgress(null)
@@ -48,21 +48,18 @@ export function ImportPhotoPage({ date }: { date?: string }) {
 
   return (
     <div className="page stack">
-      <SubHead title="From a recipe photo" back={date ? '/plan' : '/meals'} />
-      <p className="muted">
-        Works with printed recipes and neat handwriting. Fill the frame with the card and avoid glare. If the recipe continues on the back, choose both photos
-        together. They stay on your device.
-      </p>
+      <SubHead title="Scan a recipe" back={date ? '/plan' : '/meals'} />
+      <p className="muted">Fill the frame. If there’s a back, select both photos.</p>
 
       {preview && <img className="scan" src={preview} alt="The recipe photo you chose" />}
       {progress ? (
         <label className="progress-field">
-          <span>{progress.stage === 'download' ? 'Downloading the reader. This happens once…' : 'Reading the recipe…'}</span>
+          <span>{progress.stage === 'download' ? 'Setting up, first time only…' : 'Reading…'}</span>
           <progress value={progress.value || undefined} max={1} />
         </label>
       ) : (
         <label className="btn btn-primary btn-block">
-          <Camera /> {preview ? 'Use a different photo' : 'Take or choose a photo'}
+          <Camera /> {preview ? 'Choose another' : 'Add photo'}
           <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => read([...(e.target.files ?? [])])} />
         </label>
       )}
@@ -79,7 +76,7 @@ export function ImportPhotoPage({ date }: { date?: string }) {
           navigate(editor, { replace: true })
         }}
       >
-        Type it in myself
+        Type it in
       </button>
     </div>
   )
