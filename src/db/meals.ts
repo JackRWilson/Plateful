@@ -1,0 +1,70 @@
+import { uid } from '../lib/uid'
+import { db } from './db'
+import type { Meal, PlanEntry } from './types'
+
+/** Everything the editor can change. `photo` is undefined when it was left alone. */
+export interface MealDraft extends Omit<Meal, 'id' | 'photoId' | 'sample' | 'createdAt' | 'updatedAt'> {
+  photo?: Blob | null
+}
+
+export const emptyDraft = (): MealDraft => ({
+  name: '',
+  ingredients: [],
+  steps: [],
+  prepMinutes: null,
+  cookMinutes: null,
+  servings: null,
+  tags: [],
+  sourceUrl: null,
+})
+
+/** Creates a meal, or updates it when `id` is given. Photo and meal change together or not at all. */
+export async function saveMeal(draft: MealDraft, id?: string): Promise<string> {
+  const { photo, ...fields } = draft
+  return db.transaction('rw', db.meals, db.photos, async () => {
+    const existing = id ? await db.meals.get(id) : undefined
+    let photoId = existing?.photoId ?? null
+    if (photo !== undefined) {
+      if (photoId) await db.photos.delete(photoId)
+      photoId = photo ? uid() : null
+      if (photo && photoId) await db.photos.add({ id: photoId, blob: photo })
+    }
+    const now = Date.now()
+    const meal: Meal = { ...fields, id: existing?.id ?? id ?? uid(), photoId, createdAt: existing?.createdAt ?? now, updatedAt: now }
+    await db.meals.put(meal)
+    return meal.id
+  })
+}
+
+export async function duplicateMeal(id: string): Promise<string> {
+  return db.transaction('rw', db.meals, db.photos, async () => {
+    const meal = await db.meals.get(id)
+    if (!meal) throw new Error('That meal no longer exists.')
+    const photo = meal.photoId ? await db.photos.get(meal.photoId) : undefined
+    const photoId = photo ? uid() : null
+    if (photo && photoId) await db.photos.add({ id: photoId, blob: photo.blob })
+    const now = Date.now()
+    const copy: Meal = { ...meal, id: uid(), name: `${meal.name} (copy)`, photoId, createdAt: now, updatedAt: now }
+    delete copy.sample
+    await db.meals.add(copy)
+    return copy.id
+  })
+}
+
+/** Deletes meals with their photos and every plan entry that points at them. */
+export async function deleteMeals(ids: string[]): Promise<void> {
+  await db.transaction('rw', db.meals, db.photos, db.plan, async () => {
+    const meals = (await db.meals.bulkGet(ids)).filter((m) => m !== undefined)
+    await db.photos.bulkDelete(meals.flatMap((m) => m.photoId ?? []))
+    await db.plan.where('mealId').anyOf(ids).delete()
+    await db.meals.bulkDelete(ids)
+  })
+}
+
+export async function addToPlan(entry: Omit<PlanEntry, 'id' | 'createdAt'>): Promise<void> {
+  await db.plan.add({ ...entry, id: uid(), createdAt: Date.now() })
+}
+
+export async function deleteSampleMeals(): Promise<void> {
+  await deleteMeals((await db.meals.filter((m) => m.sample === true).toArray()).map((m) => m.id))
+}

@@ -1,0 +1,38 @@
+# Plateful
+
+Save recipes, plan the week, and shop from one list. Plateful is a free, installable web app that works offline and keeps all data on your device. It has no backend, accounts, API keys or paid services.
+
+## Run it
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/Plateful/
+npm test
+npm run build
+npm run preview    # production build, including the service worker
+```
+
+## Deploy to GitHub Pages
+
+1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main`. [The workflow](.github/workflows/deploy.yml) tests, builds and publishes the app.
+
+The base path comes from the repository name, so a renamed fork still works. GitHub Pages is free for public repositories.
+
+## How it works
+
+| Folder | Contents |
+| --- | --- |
+| `src/db` | IndexedDB schema (Dexie), meal and grocery writes, backup, sample data |
+| `src/lib` | Units, ingredient parsing, grocery aggregation, recipe import, OCR, routing |
+| `src/features` | One folder per section: plan, meals, groceries, settings |
+| `src/components` | Shared UI |
+
+- **The grocery list is calculated, not stored.** `buildGroceryList` derives it from the plan and recipes each time. Only ticks, hand-added items and aisle choices are saved. If the plan later needs more than you ticked off, the item unticks itself and says why.
+- **Recipe photos** are read on the device by [Tesseract.js](https://github.com/naptha/tesseract.js). The engine is served with the app and cached after first use. It handles print well and handwriting poorly.
+- **Recipe links** are read directly when a site allows it. Many sites block cross-origin requests and a static app can't get around that, so the fallback is pasting the recipe or using the bundled bookmarklet.
+- **Changing the database schema:** add a `version(2)` in `src/db/db.ts`. Never edit a released version.
+
+## Credits
+
+Sample photos are from [Unsplash](https://unsplash.com/license). Fonts are Gabarito and Figtree (SIL Open Font License).
