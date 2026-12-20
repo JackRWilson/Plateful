@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { toast } from '../../components/feedback'
-import { SubHead } from '../../components/PageHead'
+import { SubHead } from '../../components/SubHead'
 import { emptyDraft, type MealDraft } from '../../db/meals'
 import { BlockedError, BOOKMARKLET, importFromUrl, recipeFromPaste } from '../../lib/recipeImport'
 import { navigate } from '../../lib/router'

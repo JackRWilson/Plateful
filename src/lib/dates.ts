@@ -27,6 +27,7 @@ export function weekDates(weekStart: string): string[] {
 
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => fromISO(iso).toLocaleDateString(undefined, opts)
 
+export const dayNumber = (iso: string) => fromISO(iso).getDate()
 export const dayName = (iso: string) => fmt(iso, { weekday: 'long' })
 export const shortDate = (iso: string) => fmt(iso, { month: 'short', day: 'numeric' })
 export const shortDay = (iso: string) => fmt(iso, { weekday: 'short', month: 'short', day: 'numeric' })

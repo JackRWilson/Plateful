@@ -1,13 +1,14 @@
 import { CalendarPlus, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { MealPhoto } from '../../components/MealPhoto'
-import { SubHead } from '../../components/PageHead'
+import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
 import { WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
 import { addToPlan, deleteMeals, duplicateMeal } from '../../db/meals'
-import { SLOT_LABELS, SLOTS, type Meal, type Slot } from '../../db/types'
+import type { Meal } from '../../db/types'
 import { useData } from '../../lib/data'
 import { dayName, shortDay, weekDates } from '../../lib/dates'
 import { useWeek } from '../../lib/hooks'
@@ -26,7 +27,7 @@ async function deleteWithWarning(meal: Meal) {
           This meal is in your plan on <strong>{days.slice(0, 4).join('; ')}</strong>
           {days.length > 4 && ` and ${days.length - 4} more days`}.
         </p>
-        <p>Deleting it also removes it from your plan and takes its ingredients off your grocery list.</p>
+        <p>Deleting it also removes it from your plan and takes its ingredients off your shopping list.</p>
       </>
     ) : (
       <p>The recipe and photo will be removed from this device. This can’t be undone.</p>
@@ -75,6 +76,7 @@ export function MealDetailPage({ id }: { id: string }) {
   return (
     <article className="page detail">
       <SubHead title={meal.name} back="/meals">
+        <FavoriteButton meal={meal} />
         <a className="icon-btn" href={`#/meals/${meal.id}/edit`} aria-label="Edit meal">
           <Pencil />
         </a>
@@ -100,7 +102,7 @@ export function MealDetailPage({ id }: { id: string }) {
 
       {meal.ingredients.length === 0 && meal.steps.length === 0 && (
         <div className="card note">
-          <p>No recipe yet. Add ingredients and they’ll show up on your grocery list whenever this meal is planned.</p>
+          <p>No recipe yet. Add ingredients and they’ll show up on your shopping list whenever this meal is planned.</p>
           <a className="btn" href={`#/meals/${meal.id}/edit`}>
             Add recipe
           </a>
@@ -156,11 +158,10 @@ function AddToPlanSheet({ meal, onClose }: { meal: Meal; onClose: () => void }) 
   const { weekStart, today } = useWeek()
   const dates = weekDates(weekStart)
   const [chosen, setChosen] = useState(today)
-  const [slot, setSlot] = useState<Slot>('dinner')
   const date = dates.includes(chosen) ? chosen : dates[0]
 
   const save = async () => {
-    if (await attempt(() => addToPlan({ date, slot, mealId: meal.id }))) {
+    if (await attempt(() => addToPlan(date, meal.id))) {
       toast(`Added to ${dayName(date)}`, { label: 'View plan', run: () => navigate('/plan') })
     }
     onClose()
@@ -173,13 +174,6 @@ function AddToPlanSheet({ meal, onClose }: { meal: Meal; onClose: () => void }) 
           {dates.map((d) => (
             <button key={d} type="button" className="chip" aria-pressed={d === date} onClick={() => setChosen(d)}>
               {shortDay(d)}
-            </button>
-          ))}
-        </div>
-        <div className="day-picker" role="group" aria-label="Meal">
-          {SLOTS.map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={s === slot} onClick={() => setSlot(s)}>
-              {SLOT_LABELS[s]}
             </button>
           ))}
         </div>

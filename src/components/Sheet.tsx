@@ -5,12 +5,10 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
-  /** Fills the screen on phones; for long, scrolling content. */
-  tall?: boolean
 }
 
 /** A modal sheet. Native <dialog> supplies the focus trap, Escape and Android's back gesture. */
-export function Sheet({ title, onClose, children, tall }: Props) {
+export function Sheet({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -21,7 +19,7 @@ export function Sheet({ title, onClose, children, tall }: Props) {
   return (
     <dialog
       ref={ref}
-      className={tall ? 'sheet sheet-tall' : 'sheet'}
+      className="sheet"
       aria-label={title}
       onCancel={(e) => {
         if (e.target !== ref.current) return

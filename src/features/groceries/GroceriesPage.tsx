@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Ellipsis, Plus } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { attempt, toast } from '../../components/feedback'
-import { PageHead } from '../../components/PageHead'
 import { Sheet } from '../../components/Sheet'
 import { WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
@@ -37,7 +36,7 @@ export function GroceriesPage() {
 
   return (
     <div className="page groceries">
-      <PageHead title="Groceries" />
+      <h1 className="visually-hidden">Shop</h1>
       <WeekNav />
 
       {items && items.length > 0 && (
@@ -63,7 +62,7 @@ export function GroceriesPage() {
 
       {items?.length === 0 && (
         <div className="empty">
-          <span className="plate plate-empty" />
+          <span className="plate-empty" />
           <h2>Nothing to buy yet</h2>
           <p>Plan a few meals and their ingredients will appear here. You can also add your own items below.</p>
           <a className="btn btn-primary" href="#/plan">

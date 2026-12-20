@@ -1,8 +1,8 @@
 import { Camera, Image, Link2, PencilLine, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '../../components/feedback'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { MealPhoto } from '../../components/MealPhoto'
-import { PageHead } from '../../components/PageHead'
 import { Sheet } from '../../components/Sheet'
 import { emptyDraft } from '../../db/meals'
 import { useData } from '../../lib/data'
@@ -23,15 +23,11 @@ export function MealsPage() {
 
   return (
     <div className="page page-wide">
-      <PageHead title="Meals">
-        <button type="button" className="btn btn-primary btn-small" onClick={() => setAdding(true)}>
-          <Plus /> Add meal
-        </button>
-      </PageHead>
+      <h1 className="visually-hidden">Meals</h1>
 
       {meals.length === 0 ? (
         <div className="empty">
-          <span className="plate plate-empty" />
+          <span className="plate-empty" />
           <h2>Your library is empty</h2>
           <p>Save a meal you already cook. Once it’s here, you can plan it and shop for it.</p>
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
@@ -40,7 +36,11 @@ export function MealsPage() {
         </div>
       ) : (
         <>
-          <MealFilters meals={meals} query={query} onQuery={setQuery} tag={activeTag} onTag={setTag} />
+          <MealFilters meals={meals} query={query} onQuery={setQuery} tag={activeTag} onTag={setTag}>
+            <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+              <Plus /> Add
+            </button>
+          </MealFilters>
           {shown.length === 0 && <p className="muted pad">No meals match. Try another word or clear the tag.</p>}
           <ul className="meal-grid">
             {shown.map((m) => (
@@ -52,6 +52,7 @@ export function MealsPage() {
                     <span>{mealSummary(m)}</span>
                   </span>
                 </a>
+                <FavoriteButton meal={m} />
               </li>
             ))}
           </ul>

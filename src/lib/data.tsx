@@ -4,6 +4,7 @@ import { db } from '../db/db'
 import type { Meal } from '../db/types'
 
 interface Data {
+  /** Favorites first, then by name. */
   meals: Meal[]
   mealMap: Map<string, Meal>
 }
@@ -14,7 +15,7 @@ const DataContext = createContext<Data | null>(null)
 export function DataProvider({ children }: { children: ReactNode }) {
   const meals = useLiveQuery(() => db.meals.orderBy('name').toArray())
   const data = useMemo(
-    () => meals && { meals: [...meals].sort((a, b) => a.name.localeCompare(b.name)), mealMap: new Map(meals.map((m) => [m.id, m])) },
+    () => meals && { meals: [...meals].sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name)), mealMap: new Map(meals.map((m) => [m.id, m])) },
     [meals],
   )
   if (!data) return null

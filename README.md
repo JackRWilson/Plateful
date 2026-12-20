@@ -19,11 +19,15 @@ npm run preview    # production build, including the service worker
 
 The base path comes from the repository name, so a renamed fork still works. GitHub Pages is free for public repositories.
 
+## Release a version
+
+Bump `version` in `package.json` (`npm version minor --no-git-tag-version`). Settings shows it at the bottom, which tells you whether a device has updated.
+
 ## How it works
 
 | Folder | Contents |
 | --- | --- |
-| `src/db` | IndexedDB schema (Dexie), meal and grocery writes, backup, sample data |
+| `src/db` | IndexedDB schema (Dexie), meal and grocery writes, backup |
 | `src/lib` | Units, ingredient parsing, grocery aggregation, recipe import, OCR, routing |
 | `src/features` | One folder per section: plan, meals, groceries, settings |
 | `src/components` | Shared UI |
@@ -31,8 +35,8 @@ The base path comes from the repository name, so a renamed fork still works. Git
 - **The grocery list is calculated, not stored.** `buildGroceryList` derives it from the plan and recipes each time. Only ticks, hand-added items and aisle choices are saved. If the plan later needs more than you ticked off, the item unticks itself and says why.
 - **Recipe photos** are read on the device by [Tesseract.js](https://github.com/naptha/tesseract.js). The engine is served with the app and cached after first use. It handles print well and handwriting poorly.
 - **Recipe links** are read directly when a site allows it. Many sites block cross-origin requests and a static app can't get around that, so the fallback is pasting the recipe or using the bundled bookmarklet.
-- **Changing the database schema:** add a `version(2)` in `src/db/db.ts`. Never edit a released version.
+- **Changing the database schema:** add the next `version()` in `src/db/db.ts`. Never edit a released version.
 
 ## Credits
 
-Sample photos are from [Unsplash](https://unsplash.com/license). Fonts are Gabarito and Figtree (SIL Open Font License).
+Fonts are Gabarito and Figtree (SIL Open Font License).

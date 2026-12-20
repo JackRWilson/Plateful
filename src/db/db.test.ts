@@ -3,7 +3,7 @@ import { updateSettings } from '../lib/settings'
 import { createBackup, parseBackup, restoreBackup } from './backup'
 import { db } from './db'
 import { addManualItem, refileWeeks } from './groceries'
-import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, saveMeal } from './meals'
+import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, removeFromPlan, saveMeal, toggleFavorite } from './meals'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -20,9 +20,25 @@ describe('meals', () => {
     expect((await db.meals.toArray()).map((m) => m.name).sort()).toEqual(['Stew', 'Stew (copy)'])
     expect(copy).not.toBe(id)
   })
+  it('keeps a favorite through edits, but not onto copies', async () => {
+    const id = await save('Soup')
+    await toggleFavorite((await db.meals.get(id))!)
+    await save('Stew', id)
+    expect((await db.meals.get(id))!.favorite).toBe(true)
+    expect((await db.meals.get(await duplicateMeal(id)))!.favorite).toBe(false)
+  })
+  it('plans a meal once per day', async () => {
+    const id = await save('Soup')
+    await addToPlan('2026-12-14', id)
+    await addToPlan('2026-12-14', id)
+    await addToPlan('2026-12-15', id)
+    expect(await db.plan.count()).toBe(2)
+    await removeFromPlan('2026-12-14', id)
+    expect((await db.plan.toArray()).map((e) => e.date)).toEqual(['2026-12-15'])
+  })
   it('removes plan entries along with a deleted meal', async () => {
     const [a, b] = [await save('A'), await save('B')]
-    for (const mealId of [a, b]) await addToPlan({ date: '2026-12-14', slot: 'lunch', mealId })
+    for (const mealId of [a, b]) await addToPlan('2026-12-14', mealId)
     await deleteMeals([a])
     expect((await db.plan.toArray()).map((e) => e.mealId)).toEqual([b])
   })
@@ -41,7 +57,7 @@ describe('changing the first day of the week', () => {
 describe('backup', () => {
   it('round-trips, and merge keeps meals added since', async () => {
     const id = await save('Soup')
-    await addToPlan({ date: '2026-12-14', slot: 'dinner', mealId: id })
+    await addToPlan('2026-12-14', id)
     await addManualItem('2 lbs apples', '2026-12-14')
     const text = await new Promise<string>(async (resolve) => {
       const reader = new FileReader()

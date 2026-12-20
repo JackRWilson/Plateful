@@ -1,12 +1,10 @@
 import { Download, Upload } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
-import { SubHead } from '../../components/PageHead'
+import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
 import { createBackup, parseBackup, restoreBackup, type ParsedBackup } from '../../db/backup'
 import { refileWeeks } from '../../db/groceries'
-import { deleteSampleMeals } from '../../db/meals'
-import { useData } from '../../lib/data'
 import { toISO, type WeekStartDay } from '../../lib/dates'
 import { updateSettings, useSettings } from '../../lib/settings'
 
@@ -41,7 +39,6 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 
 export function SettingsPage() {
   const settings = useSettings()
-  const { meals } = useData()
   const [backup, setBackup] = useState<ParsedBackup | null>(null)
 
   const changeWeekStart = async (day: WeekStartDay) => {
@@ -75,23 +72,13 @@ export function SettingsPage() {
     if (mode === 'replace') {
       const ok = await confirm({
         title: 'Replace everything?',
-        body: <p>The meals, plans and groceries on this device will be deleted and replaced with the backup. This can’t be undone.</p>,
+        body: <p>The meals, plans and shopping list on this device will be deleted and replaced with the backup. This can’t be undone.</p>,
         confirmLabel: 'Replace',
         danger: true,
       })
       if (!ok) return
     }
     if (await attempt(() => restoreBackup(chosen, mode))) toast('Backup imported')
-  }
-
-  const clearSamples = async () => {
-    const ok = await confirm({
-      title: 'Remove example meals?',
-      body: <p>They’ll also come off your plan and grocery list. Examples you’ve edited are kept.</p>,
-      confirmLabel: 'Remove',
-      danger: true,
-    })
-    if (ok && (await attempt(deleteSampleMeals))) toast('Example meals removed')
   }
 
   return (
@@ -134,13 +121,6 @@ export function SettingsPage() {
             <input type="file" accept="application/json,.json" className="visually-hidden" onChange={(e) => openBackup(e.target)} />
           </label>
         </div>
-        {meals.some((m) => m.sample) && (
-          <div className="row-actions">
-            <button type="button" className="btn btn-quiet-danger" onClick={clearSamples}>
-              Remove example meals
-            </button>
-          </div>
-        )}
       </Section>
 
       <Section title="Install">
@@ -149,6 +129,8 @@ export function SettingsPage() {
           from the browser menu.
         </p>
       </Section>
+
+      <p className="version">Plateful version {__APP_VERSION__}</p>
 
       {backup && (
         <Sheet title="Import backup" onClose={() => setBackup(null)}>

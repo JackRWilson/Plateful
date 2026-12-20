@@ -1,6 +1,6 @@
 import { Camera } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { SubHead } from '../../components/PageHead'
+import { SubHead } from '../../components/SubHead'
 import { emptyDraft } from '../../db/meals'
 import { readTextFromImage } from '../../lib/ocr'
 import { recipeFromText } from '../../lib/recipeImport'

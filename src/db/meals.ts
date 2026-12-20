@@ -1,9 +1,9 @@
 import { uid } from '../lib/uid'
 import { db } from './db'
-import type { Meal, PlanEntry } from './types'
+import type { Meal } from './types'
 
 /** Everything the editor can change. `photo` is undefined when it was left alone. */
-export interface MealDraft extends Omit<Meal, 'id' | 'photoId' | 'sample' | 'createdAt' | 'updatedAt'> {
+export interface MealDraft extends Omit<Meal, 'id' | 'photoId' | 'favorite' | 'createdAt' | 'updatedAt'> {
   photo?: Blob | null
 }
 
@@ -30,7 +30,7 @@ export async function saveMeal(draft: MealDraft, id?: string): Promise<string> {
       if (photo && photoId) await db.photos.add({ id: photoId, blob: photo })
     }
     const now = Date.now()
-    const meal: Meal = { ...fields, id: existing?.id ?? id ?? uid(), photoId, createdAt: existing?.createdAt ?? now, updatedAt: now }
+    const meal: Meal = { ...fields, id: existing?.id ?? id ?? uid(), photoId, favorite: existing?.favorite ?? false, createdAt: existing?.createdAt ?? now, updatedAt: now }
     await db.meals.put(meal)
     return meal.id
   })
@@ -44,8 +44,7 @@ export async function duplicateMeal(id: string): Promise<string> {
     const photoId = photo ? uid() : null
     if (photo && photoId) await db.photos.add({ id: photoId, blob: photo.blob })
     const now = Date.now()
-    const copy: Meal = { ...meal, id: uid(), name: `${meal.name} (copy)`, photoId, createdAt: now, updatedAt: now }
-    delete copy.sample
+    const copy: Meal = { ...meal, id: uid(), name: `${meal.name} (copy)`, photoId, favorite: false, createdAt: now, updatedAt: now }
     await db.meals.add(copy)
     return copy.id
   })
@@ -61,10 +60,18 @@ export async function deleteMeals(ids: string[]): Promise<void> {
   })
 }
 
-export async function addToPlan(entry: Omit<PlanEntry, 'id' | 'createdAt'>): Promise<void> {
-  await db.plan.add({ ...entry, id: uid(), createdAt: Date.now() })
+export async function toggleFavorite(meal: Meal): Promise<void> {
+  await db.meals.update(meal.id, { favorite: !meal.favorite })
 }
 
-export async function deleteSampleMeals(): Promise<void> {
-  await deleteMeals((await db.meals.filter((m) => m.sample === true).toArray()).map((m) => m.id))
+/** Plans a meal for a day. A meal appears at most once per day. */
+export async function addToPlan(date: string, mealId: string): Promise<void> {
+  await db.transaction('rw', db.plan, async () => {
+    if (await db.plan.where({ date }).filter((e) => e.mealId === mealId).count()) return
+    await db.plan.add({ id: uid(), date, mealId, createdAt: Date.now() })
+  })
+}
+
+export async function removeFromPlan(date: string, mealId: string): Promise<void> {
+  await db.plan.where({ date }).filter((e) => e.mealId === mealId).delete()
 }

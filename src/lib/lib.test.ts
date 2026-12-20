@@ -72,12 +72,12 @@ describe('weeks', () => {
 
 const WEEK = '2026-12-14'
 const meal = (id: string, ingredients: string): Meal => ({
-  id, name: id, photoId: null, ingredients: parseIngredientLines(ingredients), steps: [], prepMinutes: null, cookMinutes: null, servings: null, tags: [],
+  id, name: id, photoId: null, favorite: false, ingredients: parseIngredientLines(ingredients), steps: [], prepMinutes: null, cookMinutes: null, servings: null, tags: [],
   sourceUrl: null, createdAt: 0, updatedAt: 0,
 })
 const list = (meals: Meal[], extra: Partial<Parameters<typeof buildGroceryList>[0]> = {}) =>
   buildGroceryList({
-    entries: meals.map((m, i): PlanEntry => ({ id: String(i), date: WEEK, slot: 'dinner', mealId: m.id, createdAt: i })),
+    entries: meals.map((m, i): PlanEntry => ({ id: String(i), date: WEEK, mealId: m.id, createdAt: i })),
     meals: new Map(meals.map((m) => [m.id, m])), checks: [], manual: [], overrides: [], weekStart: WEEK, ...extra,
   })
 const amounts = (items: ReturnType<typeof list>) => items.map((i) => `${i.name}: ${i.amount}`)

@@ -18,8 +18,8 @@ export interface Meal {
   servings: number | null
   tags: string[]
   sourceUrl: string | null
-  /** True for bundled examples the user has not edited. */
-  sample?: boolean
+  /** Favorites are listed first everywhere. */
+  favorite: boolean
   createdAt: number
   updatedAt: number
 }
@@ -29,21 +29,10 @@ export interface Photo {
   blob: Blob
 }
 
-export const SLOTS = ['breakfast', 'lunch', 'dinner', 'extra'] as const
-export type Slot = (typeof SLOTS)[number]
-
-export const SLOT_LABELS: Record<Slot, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  extra: 'Snacks & extras',
-}
-
 export interface PlanEntry {
   id: string
   /** Local calendar date, YYYY-MM-DD. */
   date: string
-  slot: Slot
   mealId: string
   createdAt: number
 }

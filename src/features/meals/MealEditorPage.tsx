@@ -1,7 +1,7 @@
 import { Camera, ClipboardList, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
-import { SubHead } from '../../components/PageHead'
+import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
 import { emptyDraft, saveMeal } from '../../db/meals'
 import type { Ingredient } from '../../db/types'

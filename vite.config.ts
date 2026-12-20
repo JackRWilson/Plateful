@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json' with { type: 'json' }
 
 // GitHub Pages serves project sites from /<repo-name>/. The deploy workflow
 // sets BASE_PATH from the repository name, so renaming the repo keeps working.
@@ -8,6 +9,7 @@ const base = process.env.BASE_PATH ?? '/Plateful/'
 
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     VitePWA({
@@ -33,7 +35,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
         // The OCR engine is ~7 MB, so it is cached on first use, not on install.

@@ -1,4 +1,4 @@
-import { CalendarDays, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, Settings, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useLayoutEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { FeedbackHost, toast } from './components/feedback'
@@ -16,7 +16,7 @@ import { savedScroll, usePath } from './lib/router'
 const TABS = [
   { path: '/plan', label: 'Plan', Icon: CalendarDays },
   { path: '/meals', label: 'Meals', Icon: UtensilsCrossed },
-  { path: '/groceries', label: 'Groceries', Icon: ShoppingBasket },
+  { path: '/shop', label: 'Shop', Icon: ShoppingBasket },
 ]
 
 function Page({ path }: { path: string }) {
@@ -26,7 +26,7 @@ function Page({ path }: { path: string }) {
     window.scrollTo(0, id ? 0 : savedScroll(path))
   }, [path, id])
 
-  if (section === 'groceries') return <GroceriesPage />
+  if (section === 'shop') return <GroceriesPage />
   if (section === 'settings') return <SettingsPage />
   if (section === 'import') return id === 'photo' ? <ImportPhotoPage /> : <ImportLinkPage />
   if (section === 'meals') {
@@ -51,19 +51,27 @@ export function App() {
   const editing = /^\/meals\/(new|[^/]+\/edit)$/.test(path)
   return (
     <DataProvider>
+      {!editing && (
+        <header className="top-bar">
+          <div className="top-bar-inner">
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="Plateful" width={36} height={36} />
+            <nav className="tabs" aria-label="Main">
+              {TABS.map(({ path: to, label, Icon }) => (
+                <a key={to} href={`#${to}`} aria-current={path.startsWith(to) ? 'page' : undefined}>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <a className="icon-btn" href="#/settings" aria-label="Settings" aria-current={path === '/settings' ? 'page' : undefined}>
+              <Settings />
+            </a>
+          </div>
+        </header>
+      )}
       <main>
         <Page path={path} />
       </main>
-      {!editing && (
-        <nav className="tabs" aria-label="Main">
-          {TABS.map(({ path: to, label, Icon }) => (
-            <a key={to} href={`#${to}`} aria-current={path.startsWith(to) ? 'page' : undefined}>
-              <Icon />
-              {label}
-            </a>
-          ))}
-        </nav>
-      )}
       <FeedbackHost />
     </DataProvider>
   )

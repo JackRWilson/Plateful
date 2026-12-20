@@ -1,72 +1,51 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeftRight, ChevronDown, Plus, X } from 'lucide-react'
-import { useState } from 'react'
-import { attempt, toast } from '../../components/feedback'
-import { Plate } from '../../components/MealPhoto'
-import { PageHead } from '../../components/PageHead'
+import { ChevronDown } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
-import { addToPlan, deleteSampleMeals } from '../../db/meals'
-import { SLOT_LABELS, SLOTS, type Meal, type PlanEntry, type Slot } from '../../db/types'
+import type { Meal } from '../../db/types'
 import { useData } from '../../lib/data'
-import { addDays, dayName, shortDate, weekDates } from '../../lib/dates'
-import { useSessionState, useWeek } from '../../lib/hooks'
-import { mealSummary } from '../meals/mealUtils'
-import { MealPicker } from './MealPicker'
-
-type Planned = PlanEntry & { meal: Meal }
-type Picking = { date: string; slot: Slot; replace?: Planned }
+import { addDays, dayName, dayNumber, shortDate, weekDates } from '../../lib/dates'
+import { useWeek } from '../../lib/hooks'
+import { MealDropdown } from './MealDropdown'
 
 export function PlanPage() {
   const { mealMap } = useData()
   const { weekStart, today } = useWeek()
-  const [open, setOpen] = useSessionState<Record<string, boolean>>('plan.open', {})
-  const [picking, setPicking] = useState<Picking | null>(null)
+  const [openDate, setOpenDate] = useState<string | null>(null)
   const entries = useLiveQuery(() => db.plan.where('date').between(weekStart, addDays(weekStart, 6), true, true).sortBy('createdAt'), [weekStart])
-  const planned = (entries ?? []).flatMap((e): Planned[] => {
-    const meal = mealMap.get(e.mealId)
-    return meal ? [{ ...e, meal }] : []
-  })
 
-  const pick = async (meal: Meal) => {
-    if (!picking) return
-    const { date, slot, replace } = picking
-    setPicking(null)
-    await attempt(() => (replace ? db.plan.update(replace.id, { mealId: meal.id }) : addToPlan({ date, slot, mealId: meal.id })))
-  }
-
-  const remove = async ({ meal, ...entry }: Planned) => {
-    if (await attempt(() => db.plan.delete(entry.id))) {
-      toast(`${meal.name} removed from ${dayName(entry.date)}`, { label: 'Undo', run: () => void attempt(() => db.plan.put(entry)) })
+  useEffect(() => {
+    if (!openDate) return
+    const onClick = (e: MouseEvent) => {
+      // composedPath still lists elements that this same click removed from the page.
+      if (!e.composedPath().some((n) => n instanceof Element && n.classList.contains('day'))) setOpenDate(null)
     }
-  }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenDate(null)
+    document.addEventListener('click', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('click', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [openDate])
 
   return (
     <div className="page">
-      <PageHead title="Plan" />
+      <h1 className="visually-hidden">Plan</h1>
       <WeekNav />
-      <SampleNote />
       <div className="days">
         {weekDates(weekStart).map((date) => (
           <Day
             key={date}
             date={date}
             isToday={date === today}
-            planned={planned.filter((p) => p.date === date)}
-            open={open[date] ?? date === today}
-            onToggle={(next) => setOpen((o) => ({ ...o, [date]: next }))}
-            onPick={setPicking}
-            onRemove={remove}
+            meals={(entries ?? []).filter((e) => e.date === date).flatMap((e) => mealMap.get(e.mealId) ?? [])}
+            open={date === openDate}
+            onToggle={() => setOpenDate((d) => (d === date ? null : date))}
           />
         ))}
       </div>
-      {picking && (
-        <MealPicker
-          title={picking.replace ? `Replace ${picking.replace.meal.name}` : `${dayName(picking.date)}: ${SLOT_LABELS[picking.slot]}`}
-          onPick={pick}
-          onClose={() => setPicking(null)}
-        />
-      )}
     </div>
   )
 }
@@ -74,100 +53,42 @@ export function PlanPage() {
 interface DayProps {
   date: string
   isToday: boolean
-  planned: Planned[]
+  meals: Meal[]
   open: boolean
-  onToggle: (open: boolean) => void
-  onPick: (p: Picking) => void
-  onRemove: (p: Planned) => void
+  onToggle: () => void
 }
 
-function Day({ date, isToday, planned, open, onToggle, onPick, onRemove }: DayProps) {
-  const name = dayName(date)
-  const inOrder = SLOTS.flatMap((s) => planned.filter((p) => p.slot === s))
+function Day({ date, isToday, meals, open, onToggle }: DayProps) {
   return (
     <section className={isToday ? 'card day day-today' : 'card day'}>
-      <h2>
-        <button type="button" className="day-head" aria-expanded={open} aria-controls={`day-${date}`} onClick={() => onToggle(!open)}>
-          <span className="day-title">
-            <span className="day-name">
-              {name} {isToday && <span className="today-badge">Today</span>}
-            </span>
-            <span className="day-sub">{open || !inOrder.length ? shortDate(date) : inOrder.map((p) => p.meal.name).join(', ')}</span>
-          </span>
-          {!open && (
-            <span className="plate-stack">
-              {inOrder.slice(0, 3).map((p) => (
-                <Plate key={p.id} meal={p.meal} size={40} />
-              ))}
-              {inOrder.length > 3 && <span className="more">+{inOrder.length - 3}</span>}
-            </span>
-          )}
-          <ChevronDown className="chevron" aria-hidden="true" />
-        </button>
-      </h2>
-      {open && (
-        <div className="day-body" id={`day-${date}`}>
-          {SLOTS.map((slot) => (
-            <div className="slot" key={slot}>
-              <div className="slot-head">
-                <h3>{SLOT_LABELS[slot]}</h3>
-                <button type="button" className="btn btn-text btn-small" aria-label={`Add meal to ${name} ${SLOT_LABELS[slot]}`} onClick={() => onPick({ date, slot })}>
-                  <Plus /> Add meal
-                </button>
-              </div>
-              {planned
-                .filter((p) => p.slot === slot)
-                .map((p) => (
-                  <div className="planned" key={p.id}>
-                    <a className="meal-row" href={`#/meals/${p.mealId}`}>
-                      <Plate meal={p.meal} size={52} />
-                      <span>
-                        <strong>{p.meal.name}</strong>
-                        <span>{mealSummary(p.meal)}</span>
-                      </span>
-                    </a>
-                    <button type="button" className="icon-btn" aria-label={`Replace ${p.meal.name}`} title="Replace" onClick={() => onPick({ date, slot, replace: p })}>
-                      <ArrowLeftRight />
-                    </button>
-                    <button type="button" className="icon-btn" aria-label={`Remove ${p.meal.name} from ${name}`} title="Remove" onClick={() => onRemove(p)}>
-                      <X />
-                    </button>
-                  </div>
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
-
-/** Explains the example content on first launch, and offers to clear it. */
-function SampleNote() {
-  const { meals } = useData()
-  const show = useLiveQuery(async () => (await db.meta.get('showSampleNote'))?.value === true)
-  if (!show || !meals.some((m) => m.sample)) return null
-  const dismiss = () => db.meta.delete('showSampleNote')
-  return (
-    <div className="card note">
-      <p>We’ve added a few example meals so you can look around. Keep them, or start with an empty library.</p>
-      <div className="row-actions">
-        <button type="button" className="btn btn-small" onClick={() => attempt(dismiss)}>
-          Keep them
-        </button>
-        <button
-          type="button"
-          className="btn btn-small"
-          onClick={() =>
-            attempt(async () => {
-              await deleteSampleMeals()
-              await dismiss()
-            })
-          }
-        >
-          Start empty
-        </button>
+      <div className="day-top">
+        <h2>
+          {/* The button's hit area covers the whole card, under the pills. */}
+          <button
+            type="button"
+            className="day-head"
+            aria-expanded={open}
+            aria-label={`${dayName(date)}, ${shortDate(date)}${isToday ? ', today' : ''}. Choose meals`}
+            onClick={onToggle}
+          >
+            <span className="day-number">{dayNumber(date)}</span>
+            <span className="day-name">{dayName(date)}</span>
+            <ChevronDown className="chevron" />
+          </button>
+        </h2>
+        {meals.length > 0 && (
+          <ul className="pills">
+            {meals.map((m) => (
+              <li key={m.id}>
+                <a className="pill" href={`#/meals/${m.id}`}>
+                  {m.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </div>
+      {open && <MealDropdown date={date} planned={new Set(meals.map((m) => m.id))} />}
+    </section>
   )
 }

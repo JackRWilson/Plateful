@@ -3,7 +3,7 @@ import { cleanSettings, getSettings, updateSettings } from '../lib/settings'
 import { uid } from '../lib/uid'
 import { db } from './db'
 import { refileWeeks } from './groceries'
-import { SLOTS, type CategoryOverride, type GroceryCheck, type Ingredient, type ManualItem, type Meal, type Photo, type PlanEntry, type Slot } from './types'
+import { type CategoryOverride, type GroceryCheck, type Ingredient, type ManualItem, type Meal, type Photo, type PlanEntry } from './types'
 
 interface BackupFile {
   app: 'plateful'
@@ -101,7 +101,7 @@ export function parseBackup(text: string): ParsedBackup {
       servings: num(m.servings),
       tags: Array.isArray(m.tags) ? m.tags.filter((t) => typeof t === 'string') : [],
       sourceUrl: /^https?:\/\//i.test(str(m.sourceUrl)) ? str(m.sourceUrl) : null,
-      ...(m.sample === true ? { sample: true } : {}),
+      favorite: m.favorite === true,
       createdAt: time(m.createdAt),
       updatedAt: time(m.updatedAt),
     }))
@@ -112,8 +112,8 @@ export function parseBackup(text: string): ParsedBackup {
     meals,
     photos,
     plan: rows(raw.plan)
-      .filter((e) => str(e.id) && isDate(e.date) && SLOTS.includes(e.slot as Slot) && mealIds.has(str(e.mealId)))
-      .map((e) => ({ id: str(e.id), date: e.date as string, slot: e.slot as Slot, mealId: str(e.mealId), createdAt: time(e.createdAt) })),
+      .filter((e) => str(e.id) && isDate(e.date) && mealIds.has(str(e.mealId)))
+      .map((e) => ({ id: str(e.id), date: e.date as string, mealId: str(e.mealId), createdAt: time(e.createdAt) })),
     checks: rows(raw.checks)
       .filter((c) => isDate(c.weekStart) && str(c.itemKey))
       .map((c) => ({ weekStart: c.weekStart as string, itemKey: str(c.itemKey), amount: num(c.amount) ?? 0 })),
@@ -146,7 +146,6 @@ export async function restoreBackup(b: ParsedBackup, mode: 'merge' | 'replace'):
     await db.checks.bulkPut(b.checks)
     await db.manual.bulkPut(b.manual)
     await db.categories.bulkPut(b.categories)
-    await db.meta.put({ key: 'seeded', value: true })
   })
   // Ticks are filed by week start, so both sides must agree on the first day of the week.
   if (mode === 'replace') updateSettings(cleanSettings(b.settings))
