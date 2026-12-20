@@ -1,6 +1,9 @@
 import { matchUnit } from '../units'
 import { VOCABULARY } from './vocabulary'
 
+/** Ends a line of scanned text that the reader was not certain about. A private character, so it can't occur in a recipe. */
+export const UNSURE = '\uE000'
+
 const SMALL_UNIT = String.raw`(?=\s*(?:[tTcC+]|tsp|tbsp|cup|teasp|tablesp)(?![a-z]{3,}(?<!cups?|teaspoons?|tablespoons?))[\s.])`
 
 /** How handwritten fractions come out when the reader has no fraction to match them to. */

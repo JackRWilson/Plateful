@@ -24,6 +24,7 @@ async function openImage(file: Blob): Promise<ImageBitmap> {
 /**
  * Reads handwriting or print from a photo, entirely on this device. The models
  * are served with the app and cached, so it also works offline after first use.
+ * Lines it was not certain about end with the `UNSURE` mark.
  * Runs in a worker to keep the page responsive. Aborting frees its memory.
  */
 export async function readTextFromImage(file: Blob, onProgress: (p: OcrProgress) => void, signal: AbortSignal): Promise<{ text: string; photo: Blob }> {

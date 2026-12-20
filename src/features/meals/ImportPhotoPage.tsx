@@ -7,13 +7,15 @@ import { recipeFromText } from '../../lib/recipeImport'
 import { navigate } from '../../lib/router'
 import { setPendingDraft } from './mealUtils'
 
-export function ImportPhotoPage() {
+export function ImportPhotoPage({ date }: { date?: string }) {
   const [progress, setProgress] = useState<OcrProgress | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
+
+  const editor = `/meals/new${date ? `/${date}` : ''}`
 
   const read = async (files: File[]) => {
     if (!files.length) return
@@ -30,7 +32,7 @@ export function ImportPhotoPage() {
       const draft = recipeFromText(pages.map((p) => p.text).join('\n'), null, true)
       if (draft) {
         setPendingDraft(draft, pages.map((p) => p.photo))
-        navigate('/meals/new', { replace: true })
+        navigate(editor, { replace: true })
       } else {
         setProblem('No text found in that photo. Try again closer up, in brighter light.')
       }
@@ -46,7 +48,7 @@ export function ImportPhotoPage() {
 
   return (
     <div className="page stack">
-      <SubHead title="From a recipe photo" back="/meals" />
+      <SubHead title="From a recipe photo" back={date ? '/plan' : '/meals'} />
       <p className="muted">
         Works with printed recipes and neat handwriting. Fill the frame with the card and avoid glare. If the recipe continues on the back, choose both photos
         together. They stay on your device.
@@ -74,7 +76,7 @@ export function ImportPhotoPage() {
         className="btn btn-text"
         onClick={() => {
           setPendingDraft(emptyDraft())
-          navigate('/meals/new', { replace: true })
+          navigate(editor, { replace: true })
         }}
       >
         Type it in myself

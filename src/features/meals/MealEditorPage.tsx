@@ -1,15 +1,16 @@
-import { Camera, ClipboardList, Plus, X } from 'lucide-react'
+import { Camera, Check, ClipboardList, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
 import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
-import { emptyDraft, saveMeal } from '../../db/meals'
+import { addToPlan, emptyDraft, saveMeal } from '../../db/meals'
 import type { Ingredient } from '../../db/types'
 import { useData } from '../../lib/data'
 import { usePhotoUrl } from '../../lib/hooks'
 import { resizeImage } from '../../lib/image'
 import { parseIngredientLines } from '../../lib/ingredients'
-import { navigate, setLeaveGuard } from '../../lib/router'
+import { dayName } from '../../lib/dates'
+import { goBack, navigate, setLeaveGuard } from '../../lib/router'
 import { uid } from '../../lib/uid'
 import { formatQuantity, parseQuantity, UNITS } from '../../lib/units'
 import { allTags, peekPendingDraft, setPendingDraft } from './mealUtils'
@@ -21,11 +22,13 @@ interface IngredientRow {
   name: string
   /** What was loaded, so an untouched amount is saved exactly rather than re-read from rounded text. */
   original: { text: string; quantity: number | null }
+  /** Scanned, but the reader wasn't sure of it. Cleared once the user edits or confirms the row. */
+  review: boolean
 }
 
-const toRow = (i: Ingredient): IngredientRow => {
+const toRow = (i: Ingredient, review = false): IngredientRow => {
   const text = i.quantity === null ? '' : formatQuantity(i.quantity)
-  return { id: i.id, amount: text, unit: i.unit, name: i.name, original: { text, quantity: i.quantity } }
+  return { id: i.id, amount: text, unit: i.unit, name: i.name, original: { text, quantity: i.quantity }, review }
 }
 const blankRow = () => toRow({ id: uid(), quantity: null, unit: '', name: '' })
 const rowQuantity = (r: IngredientRow) => (r.amount === r.original.text ? r.original.quantity : parseQuantity(r.amount))
@@ -35,7 +38,7 @@ const isBlank = (r: IngredientRow) => !r.name.trim() && !r.amount.trim()
 const wholeNumber = (s: string) => (Number(s) > 0 ? Math.round(Number(s)) : null)
 const numberText = (n: number | null) => (n === null ? '' : String(n))
 
-export function MealEditorPage({ id }: { id?: string }) {
+export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
   const { meals, mealMap } = useData()
   const [meal] = useState(() => (id ? mealMap.get(id) : undefined))
   const [pending] = useState(() => (id ? null : peekPendingDraft()))
@@ -45,7 +48,7 @@ export function MealEditorPage({ id }: { id?: string }) {
     const d = meal ?? imported ?? emptyDraft()
     return {
       name: d.name,
-      rows: d.ingredients.length ? d.ingredients.map(toRow) : [blankRow()],
+      rows: d.ingredients.length ? d.ingredients.map((i) => toRow(i, imported?.review?.includes(i.id))) : [blankRow()],
       steps: (d.steps.length ? d.steps : ['']).map((text) => ({ id: uid(), text })),
       prep: numberText(d.prepMinutes),
       cook: numberText(d.cookMinutes),
@@ -98,7 +101,7 @@ export function MealEditorPage({ id }: { id?: string }) {
 
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
   const setRow = (rowId: string, patch: Partial<IngredientRow>) =>
-    setForm((f) => ({ ...f, rows: f.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) }))
+    setForm((f) => ({ ...f, rows: f.rows.map((r) => (r.id === rowId ? { ...r, review: false, ...patch } : r)) }))
   const addRow = () => {
     const row = blankRow()
     setForm((f) => ({ ...f, rows: [...f.rows, row] }))
@@ -125,6 +128,13 @@ export function MealEditorPage({ id }: { id?: string }) {
   const nameMissing = !form.name.trim()
   const rowError = (r: IngredientRow) =>
     badAmount(r) ? 'Use a number, like 2, 1/2 or 1.5' : r.amount.trim() && !r.name.trim() ? 'Add the ingredient’s name' : null
+
+  const flagged = form.rows.filter((r) => r.review)
+  const reviewNext = () => {
+    const row = formRef.current?.querySelector<HTMLElement>('.ingredient-row.flagged')
+    row?.querySelector('input')?.focus({ preventScroll: true })
+    row?.scrollIntoView({ block: 'center' })
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -153,6 +163,7 @@ export function MealEditorPage({ id }: { id?: string }) {
         },
         id,
       )
+      if (date) await addToPlan(date, savedId)
     })
     setSaving(false)
     if (!ok) return
@@ -160,19 +171,33 @@ export function MealEditorPage({ id }: { id?: string }) {
     void navigator.storage?.persist?.()
     setLeaveGuard(null)
     if (id) history.back()
+    else if (date) goBack('/plan')
     else navigate(`/meals/${savedId}`, { replace: true })
-    toast(id ? 'Changes saved' : `${form.name.trim()} saved`)
+    toast(id ? 'Changes saved' : date ? `${form.name.trim()} added to ${dayName(date)}` : `${form.name.trim()} saved`)
   }
 
   return (
     <form className="page editor" ref={formRef} onSubmit={submit} noValidate>
-      <SubHead title={id ? 'Edit meal' : 'New meal'} back={id ? `/meals/${id}` : '/meals'}>
+      <SubHead title={id ? 'Edit meal' : 'New meal'} back={id ? `/meals/${id}` : date ? '/plan' : '/meals'}>
         <button type="submit" className="btn btn-primary btn-small" disabled={saving}>
           Save
         </button>
       </SubHead>
 
-      {imported && imported.ingredients.length + imported.steps.length > 0 && (
+      {flagged.length > 0 && (
+        <div className="card note flagged-note">
+          <p role="status">
+            <strong>
+              {flagged.length} ingredient{flagged.length === 1 ? '' : 's'} flagged for review
+            </strong>
+            <span>Hard to read, so check {flagged.length === 1 ? 'it' : 'them'} against your photo.</span>
+          </p>
+          <button type="button" className="btn btn-small" onClick={reviewNext}>
+            Review
+          </button>
+        </div>
+      )}
+      {flagged.length === 0 && imported && imported.ingredients.length + imported.steps.length > 0 && (
         <p className="card note">Check the recipe against the original before saving. Amounts are the most likely thing to be misread.</p>
       )}
       {scanUrls.map((url) => (
@@ -221,7 +246,7 @@ export function MealEditorPage({ id }: { id?: string }) {
           const error = showErrors ? rowError(r) : null
           return (
             <div key={r.id}>
-              <div className="ingredient-row">
+              <div className={r.review ? 'ingredient-row flagged' : 'ingredient-row'}>
                 <input
                   className="qty"
                   aria-label="Amount"
@@ -254,7 +279,14 @@ export function MealEditorPage({ id }: { id?: string }) {
                 </button>
               </div>
               {error && <small className="error">{error}</small>}
-              {!error && scanUrls.length > 0 && !r.amount.trim() && r.unit && <small className="warn">The amount wasn’t readable</small>}
+              {r.review && (
+                <div className="review">
+                  <small className="warn">{r.amount.trim() ? 'Hard to read' : 'No amount found'}</small>
+                  <button type="button" className="btn btn-text btn-small" onClick={() => setRow(r.id, { review: false })}>
+                    <Check /> Looks right
+                  </button>
+                </div>
+              )}
             </div>
           )
         })}
@@ -310,7 +342,7 @@ export function MealEditorPage({ id }: { id?: string }) {
         <PasteIngredients
           onClose={() => setPasting(false)}
           onAdd={(list) => {
-            setForm((f) => ({ ...f, rows: [...f.rows.filter((r) => !isBlank(r)), ...list.map(toRow)] }))
+            setForm((f) => ({ ...f, rows: [...f.rows.filter((r) => !isBlank(r)), ...list.map((i) => toRow(i))] }))
             setPasting(false)
           }}
         />

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { BackupNotice } from '../../components/BackupNotice'
 import { WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
 import type { Meal } from '../../db/types'
@@ -20,6 +21,7 @@ export function PlanPage() {
   return (
     <div className="page">
       <h1 className="visually-hidden">Plan</h1>
+      <BackupNotice />
       <WeekNav />
       <div className="days">
         {weekDates(weekStart).map((date) => (

@@ -5,6 +5,8 @@ import type { Meal } from './types'
 /** Everything the editor can change. `photo` is undefined when it was left alone. */
 export interface MealDraft extends Omit<Meal, 'id' | 'photoId' | 'favorite' | 'createdAt' | 'updatedAt'> {
   photo?: Blob | null
+  /** Ids of ingredients the photo reader was unsure about. For the editor only, never saved. */
+  review?: string[]
 }
 
 export const emptyDraft = (): MealDraft => ({
@@ -20,7 +22,7 @@ export const emptyDraft = (): MealDraft => ({
 
 /** Creates a meal, or updates it when `id` is given. Photo and meal change together or not at all. */
 export async function saveMeal(draft: MealDraft, id?: string): Promise<string> {
-  const { photo, ...fields } = draft
+  const { photo, review: _, ...fields } = draft
   return db.transaction('rw', db.meals, db.photos, async () => {
     const existing = id ? await db.meals.get(id) : undefined
     let photoId = existing?.photoId ?? null

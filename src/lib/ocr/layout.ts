@@ -1,3 +1,4 @@
+import { UNSURE } from './amounts'
 import type { Box, Reading } from './engine'
 
 export interface Line {
@@ -108,14 +109,15 @@ export function linesToSplit(lines: Line[]): Map<Line, [Box, Box]> {
 }
 
 /** Joins lines in reading order: across each row, except side-by-side columns go one after the other. */
-export function readingOrder(lines: (Line & { text: string })[]): string {
+export function readingOrder(lines: (Line & { text: string; unsure?: boolean })[]): string {
   const texts = new Map<Box, string>(lines.map((l) => [l.box, l.text]))
+  const unsure = new Set(lines.filter((l) => l.unsure).map((l) => l.box))
   const rows = toRows(place(lines))
   if (!rows.length) return ''
   // Two ingredients can share a row without there being enough rows to call it a column.
   const join = (row: Placed[]) =>
     row.reduce((line, l, i) => {
-      const text = texts.get(l.box)!.trim()
+      const text = texts.get(l.box)!.trim() + (unsure.has(l.box) ? UNSURE : '')
       const apart = i > 0 && l.left - row[i - 1].right > l.box.height * 1.5 && SIDE_ITEM.test(text)
       return line && text ? `${line}${apart ? '\n' : ' '}${text}` : line || text
     }, '')

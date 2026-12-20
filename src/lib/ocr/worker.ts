@@ -1,4 +1,5 @@
 import { correctReading, mergeSplitWords } from './correct'
+import { isDoubtful } from './doubt'
 import { detectLines, loadModels, readLine, type Models } from './engine'
 import { linesToSplit, readingOrder, type Line } from './layout'
 
@@ -66,7 +67,14 @@ async function readPage(image: ImageBitmap, engine: Models): Promise<{ text: str
     }
     lines = next
   }
-  const text = readingOrder(lines.filter((l) => l.reading.text.trim()).map((l) => ({ ...l, text: correctReading(l.reading) })))
+  const text = readingOrder(
+    lines
+      .filter((l) => l.reading.text.trim())
+      .map((l) => {
+        const corrected = correctReading(l.reading)
+        return { ...l, text: corrected, unsure: isDoubtful(l.reading, corrected) }
+      }),
+  )
   return { text: mergeSplitWords(text), photo: await cropToText(image, boxes) }
 }
 

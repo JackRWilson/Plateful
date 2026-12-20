@@ -39,21 +39,22 @@ const toBase64 = (blob: Blob) =>
 
 const fromBase64 = (data: string, type: string) => new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type })
 
-export async function createBackup(): Promise<Blob> {
+/** Everything the user has entered, as of one moment. */
+export async function readEverything() {
   const [meals, photos, plan, checks, manual, categories] = await db.transaction('r', db.tables, () =>
     Promise.all([db.meals.toArray(), db.photos.toArray(), db.plan.toArray(), db.checks.toArray(), db.manual.toArray(), db.categories.toArray()]),
   )
+  return { meals, photos, plan, checks, manual, categories, settings: getSettings() }
+}
+
+export async function createBackup(): Promise<Blob> {
+  const { photos, ...rest } = await readEverything()
   const file: BackupFile = {
     app: 'plateful',
     version: 1,
     exportedAt: new Date().toISOString(),
-    meals,
+    ...rest,
     photos: await Promise.all(photos.map(async (p) => ({ id: p.id, type: p.blob.type, data: await toBase64(p.blob) }))),
-    plan,
-    checks,
-    manual,
-    categories,
-    settings: getSettings(),
   }
   return new Blob([JSON.stringify(file)], { type: 'application/json' })
 }

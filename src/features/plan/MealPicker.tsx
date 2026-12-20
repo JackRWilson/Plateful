@@ -7,6 +7,7 @@ import { Sheet } from '../../components/Sheet'
 import { addToPlan, emptyDraft, removeFromPlan, saveMeal } from '../../db/meals'
 import { useData } from '../../lib/data'
 import { dayName, dayNumber } from '../../lib/dates'
+import { AddMealSheet } from '../meals/AddMealSheet'
 import { filterMeals } from '../meals/mealUtils'
 
 interface Props {
@@ -21,6 +22,8 @@ export function MealPicker({ date, planned, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<'all' | 'favorites'>('all')
 
+  const [adding, setAdding] = useState(false)
+
   const shown = filterMeals(tab === 'all' ? meals : meals.filter((m) => m.favorite), query)
   const name = query.trim()
   const canCreate = name !== '' && !meals.some((m) => m.name.toLowerCase() === name.toLowerCase())
@@ -34,10 +37,12 @@ export function MealPicker({ date, planned, onClose }: Props) {
 
   const emptyMessage =
     meals.length === 0
-      ? 'No meals saved yet. Type a name above to create one, then add its recipe whenever you like.'
+      ? 'No meals saved yet. Add a recipe below, or type a name above to save just that for now.'
       : tab === 'favorites' && !name
         ? 'No favorites yet. Tap the star beside a meal to keep it here.'
         : 'No meals match.'
+
+  if (adding) return <AddMealSheet date={date} onClose={() => setAdding(false)} />
 
   return (
     <Sheet title={`${dayName(date)} ${dayNumber(date)}`} onClose={onClose} className="picker">
@@ -89,6 +94,11 @@ export function MealPicker({ date, planned, onClose }: Props) {
           </li>
         )}
       </ul>
+      <div className="picker-foot">
+        <button type="button" className="btn btn-block" onClick={() => setAdding(true)}>
+          <Plus /> Add recipe
+        </button>
+      </div>
     </Sheet>
   )
 }

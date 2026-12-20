@@ -11,7 +11,7 @@ teaspoon teaspoons tablespoon tablespoons cup cups ounce ounces pound pounds gra
 box bag bunch head slice slices stick sticks sprig sprigs stalk stalks pinch dash handful piece pieces dozen inch lbs
 small medium large extra big thin thick fine coarse whole half halves halved quarter quarters
 chopped diced minced sliced grated shredded crushed ground cubed peeled seeded cored trimmed melted softened beaten sifted packed drained rinsed divided
-cooked uncooked frozen thawed fresh dried dry canned raw ripe toasted roasted smoked boneless skinless lean juice juiced zest zested room temperature
+pure cooked uncooked frozen thawed fresh dried dry canned raw ripe toasted roasted smoked boneless skinless lean juice juiced zest zested room temperature
 red green yellow white black brown orange purple golden dark light sweet sour spicy mild hot cold warm bitter salted unsalted plain unsweetened sweetened
 kosher sea table purpose all self rising cake bread wheat almond powdered granulated confectioners caster heavy whipping half sour skim whole evaporated condensed
 virgin vegetable canola sunflower avocado sesame coconut peanut balsamic apple cider wine rice distilled

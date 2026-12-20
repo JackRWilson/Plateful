@@ -17,12 +17,11 @@ const normalizeUrl = (s: string) => {
   }
 }
 
-function openDraft(draft: MealDraft) {
-  setPendingDraft(draft)
-  navigate('/meals/new', { replace: true })
-}
-
-export function ImportLinkPage() {
+export function ImportLinkPage({ date }: { date?: string }) {
+  const openDraft = (draft: MealDraft) => {
+    setPendingDraft(draft)
+    navigate(`/meals/new${date ? `/${date}` : ''}`, { replace: true })
+  }
   const [link, setLink] = useState('')
   const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +54,7 @@ export function ImportLinkPage() {
 
   return (
     <div className="page stack">
-      <SubHead title="From a website" back="/meals" />
+      <SubHead title="From a website" back={date ? '/plan' : '/meals'} />
 
       <form className="stack" onSubmit={fetchLink} noValidate>
         <label className="field">

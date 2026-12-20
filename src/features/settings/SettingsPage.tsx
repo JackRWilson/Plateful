@@ -1,13 +1,11 @@
-import { Download, Upload } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { attempt, confirm, toast } from '../../components/feedback'
+import type { ReactNode } from 'react'
+import { attempt } from '../../components/feedback'
 import { SubHead } from '../../components/SubHead'
 import { Segmented } from '../../components/Segmented'
-import { Sheet } from '../../components/Sheet'
-import { createBackup, parseBackup, restoreBackup, type ParsedBackup } from '../../db/backup'
 import { refileWeeks } from '../../db/groceries'
-import { toISO, type WeekStartDay } from '../../lib/dates'
+import type { WeekStartDay } from '../../lib/dates'
 import { updateSettings, useSettings } from '../../lib/settings'
+import { BackupSection } from './BackupSection'
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="settings-section">
@@ -18,46 +16,9 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 
 export function SettingsPage() {
   const settings = useSettings()
-  const [backup, setBackup] = useState<ParsedBackup | null>(null)
 
   const changeWeekStart = async (day: WeekStartDay) => {
     if (day !== settings.weekStartsOn && (await attempt(() => refileWeeks(day)))) updateSettings({ weekStartsOn: day })
-  }
-
-  const exportData = () =>
-    attempt(async () => {
-      const url = URL.createObjectURL(await createBackup())
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `plateful-backup-${toISO(new Date())}.json`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    })
-
-  const openBackup = async (input: HTMLInputElement) => {
-    const file = input.files?.[0]
-    if (!file) return
-    try {
-      setBackup(parseBackup(await file.text()))
-    } catch (e) {
-      toast((e as Error).message)
-    }
-    input.value = ''
-  }
-
-  const restore = async (mode: 'merge' | 'replace') => {
-    const chosen = backup!
-    setBackup(null)
-    if (mode === 'replace') {
-      const ok = await confirm({
-        title: 'Replace everything?',
-        body: <p>The meals, plans and shopping list on this device will be deleted and replaced with the backup. This can’t be undone.</p>,
-        confirmLabel: 'Replace',
-        danger: true,
-      })
-      if (!ok) return
-    }
-    if (await attempt(() => restoreBackup(chosen, mode))) toast('Backup imported')
   }
 
   return (
@@ -92,47 +53,16 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="Your data">
-        <p className="muted">
-          Everything is stored on this device only. Clearing your browser’s data erases it, so export a backup now and then. Use the same file to move to
-          another device.
-        </p>
-        <div className="row-actions">
-          <button type="button" className="btn" onClick={exportData}>
-            <Download /> Export backup
-          </button>
-          <label className="btn">
-            <Upload /> Import backup
-            <input type="file" accept="application/json,.json" className="visually-hidden" onChange={(e) => openBackup(e.target)} />
-          </label>
-        </div>
-      </Section>
+      <BackupSection />
 
       <Section title="Install">
         <p className="muted">
           Plateful works offline and can live on your home screen. On iPhone, tap Share, then Add to Home Screen. On Android or a computer, choose Install
-          from the browser menu.
+          from the browser menu. On iPhone this also protects your recipes: Safari can erase a website’s data after a week without a visit.
         </p>
       </Section>
 
       <p className="version">Plateful v{__APP_VERSION__}</p>
-
-      {backup && (
-        <Sheet title="Import backup" onClose={() => setBackup(null)}>
-          <div className="sheet-body stack">
-            <p>
-              This backup has {backup.meals.length} saved meal{backup.meals.length === 1 ? '' : 's'}
-              {backup.exportedAt && ` and was made on ${new Date(backup.exportedAt).toLocaleDateString()}`}.
-            </p>
-            <button type="button" className="btn btn-primary btn-block" onClick={() => restore('merge')}>
-              Add to what’s here
-            </button>
-            <button type="button" className="btn btn-block" onClick={() => restore('replace')}>
-              Replace everything
-            </button>
-          </div>
-        </Sheet>
-      )}
     </div>
   )
 }

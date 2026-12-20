@@ -16,6 +16,7 @@
   --on-danger: light-dark(#ffffff, #3c0a06);
   --star: light-dark(#b87400, #ffc94d);
   --warn: light-dark(#8a5000, #f3bd6c);
+  --flag: light-dark(#eab000, #ffd24d);
   --shadow: 0 8px 28px light-dark(rgb(23 32 46 / 0.16), rgb(0 0 0 / 0.5));
   --radius: 16px;
   --bottom: env(safe-area-inset-bottom);
@@ -173,7 +174,8 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .picker .sheet-inner { display: flex; flex-direction: column; gap: 12px; height: 100%; padding-bottom: 0; }
 .picker .sheet-head { padding-bottom: 0; }
 .picker .search { flex: none; }
-.picker-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(16px + var(--bottom)); }
+.picker-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.picker-foot { flex: none; margin: 0 -16px; padding: 12px 16px calc(12px + var(--bottom)); border-top: 1px solid var(--line); }
 .picker-list li { display: flex; align-items: center; }
 .picker-meal { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px; border-radius: 10px; font-weight: 500; overflow-wrap: anywhere; }
 .picker-meal:focus-visible, .picker-list .favorite:focus-visible { outline-offset: -3px; }
@@ -222,9 +224,15 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .ingredient-row { display: grid; grid-template-columns: 62px 76px 1fr 36px; gap: 6px; align-items: center; }
 .ingredient-row input, .ingredient-row select { padding: 10px 8px; }
 .ingredient-row .icon-btn, .step-row .icon-btn { width: 40px; }
+.ingredient-row.flagged input, .ingredient-row.flagged select { border-color: var(--flag); box-shadow: 0 0 0 1px var(--flag); }
+.review { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.flagged-note { display: flex; align-items: center; justify-content: space-between; border: 2px solid var(--flag); }
+.flagged-note p { display: grid; }
 .step-row { display: grid; grid-template-columns: 1.25rem 1fr 36px; gap: 8px; align-items: start; }
 .step-row > span { padding-top: 11px; font: 600 1.125rem var(--display); color: var(--accent); }
 .scan { width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius); background: var(--accent-soft); }
+.versions { display: grid; }
+.versions button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); text-align: left; }
 details.card { padding: 4px 16px; }
 details summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 details > :not(summary) { margin-bottom: 14px; }

@@ -1,6 +1,7 @@
 import { emptyDraft, type MealDraft } from '../db/meals'
+import type { Ingredient } from '../db/types'
 import { parseIngredientLine, parseIngredientLines } from './ingredients'
-import { cleanScannedIngredient } from './ocr/amounts'
+import { cleanScannedIngredient, UNSURE } from './ocr/amounts'
 
 export class BlockedError extends Error {}
 
@@ -212,7 +213,15 @@ function takeCardFields(lines: string[]): { fields: CardFields; rest: string[] }
  * `scanned` also repairs the ways handwriting gets misread.
  */
 export function recipeFromText(text: string, url: string | null = null, scanned = false): MealDraft | null {
-  const all = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const unsure = new Set<string>()
+  const all = text
+    .split(/\r?\n/)
+    .map((l) => {
+      const line = l.replaceAll(UNSURE, '').replace(/\s+/g, ' ').trim()
+      if (l.includes(UNSURE)) unsure.add(line)
+      return line
+    })
+    .filter(Boolean)
   if (!all.length) return null
   const { fields, rest: lines } = takeCardFields(all)
 
@@ -257,19 +266,33 @@ export function recipeFromText(text: string, url: string | null = null, scanned 
     const end = ls.findIndex((l) => HEADING.end.test(l))
     return end >= 0 ? ls.slice(0, end) : ls
   }
-  if (scanned) ingredientLines = ingredientLines.map(cleanScannedIngredient)
-  ingredientLines = trim(ingredientLines).filter((l) => l.length < 140 && !/:$/.test(l))
+  const review: string[] = []
+  const ingredients = trim(ingredientLines).flatMap((line) => {
+    const clean = scanned ? cleanScannedIngredient(line) : line
+    if (clean.length >= 140 || /:$/.test(clean)) return []
+    const parsed = parseIngredientLines(clean)
+    if (scanned) review.push(...parsed.filter((i) => unsure.has(line) || looksIncomplete(i)).map((i) => i.id))
+    return parsed
+  })
   return {
     ...emptyDraft(),
     name: (fields.name ?? name).slice(0, 120),
     servings: fields.servings ?? null,
     prepMinutes: fields.prep ?? null,
     cookMinutes: fields.cook ?? null,
-    ingredients: parseIngredientLines(ingredientLines.join('\n')),
+    ingredients,
+    review,
     steps: joinWrapped(trim(stepLines)).map((s) => (scanned ? s.replace(/(\d)[oO]\b/g, '$10') : s)),
     sourceUrl: url,
   }
 }
+
+/** Foods people list without an amount. */
+const NO_AMOUNT = /\b(salt|pepper|to taste|juice|zest|rind|optional|for (the|serving|garnish|frying|greasing)|spray|garnish|toppings?)\b/i
+
+/** Whether an amount or word seems to have gone missing in a scan. */
+const looksIncomplete = (i: Ingredient) =>
+  (i.quantity === null && (i.unit !== '' || !NO_AMOUNT.test(i.name))) || !/\p{L}{3}/u.test(i.name) || /["“”/#{}=]/.test(i.name)
 
 /** Rejoins steps that a page or photo broke across several lines. */
 function joinWrapped(lines: string[]): string[] {

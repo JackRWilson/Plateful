@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { parseIngredientLine } from '../ingredients'
 import { recipeFromText } from '../recipeImport'
-import { cleanScannedIngredient } from './amounts'
+import { cleanScannedIngredient, UNSURE } from './amounts'
 import { correctReading, mergeSplitWords, nearestWord } from './correct'
+import { isDoubtful } from './doubt'
 import { CHARACTERS, CLASSES, type Box, type Reading } from './engine'
 import { linesToSplit, readingOrder } from './layout'
 
@@ -104,5 +105,36 @@ describe('recipe cards', () => {
     const draft = recipeFromText('Pound Cake\n1 lb butter\nt nutmeg\n6 eggs\nMix in order given, adding flour last, then shorten-\n1 cup, mix well', null, true)!
     expect(draft.ingredients).toMatchObject([{ name: 'butter' }, { quantity: null, unit: 'tsp', name: 'nutmeg' }, { name: 'eggs' }])
     expect(draft.steps).toHaveLength(1)
+  })
+})
+
+describe('flagging for review', () => {
+  /** Like `reading`, but certain of everything except the given characters and the gaps before them. */
+  const certain = (text: string, characters: Record<number, number> = {}, gaps: Record<number, number> = {}) => {
+    const r = reading(text)
+    r.steps.forEach((t, i) => {
+      r.logits[t * CLASSES + CHARACTERS.indexOf(text[i])] = Math.log(characters[i] ?? 0.99)
+      if (gaps[i]) r.logits[(t - 1) * CLASSES] = Math.log(gaps[i])
+    })
+    return r
+  }
+  it('trusts clear lines, even with unfamiliar words', () => {
+    for (const line of ['2 tsp cumin', '1 1/2 c. flour', '3 tbsp gochujang']) expect(isDoubtful(certain(line), line)).toBe(false)
+  })
+  it('flags shaky amounts and marks between them', () => {
+    expect(isDoubtful(certain('4 t. red pepper', { 0: 0.51 }), '4 t. red pepper')).toBe(true)
+    expect(isDoubtful(certain('1 t cinnamon', {}, { 2: 0.38 }), '1 t cinnamon')).toBe(true)
+  })
+  it('flags words it could not place, but not recognized ones', () => {
+    expect(isDoubtful(certain('2 cloves ganic', { 5: 0.6 }), '2 cloves ganic')).toBe(true)
+    expect(isDoubtful(certain('2 cloves garlic', { 5: 0.6 }), '2 cloves garlic')).toBe(false)
+  })
+  it('carries flags through to the ingredients', () => {
+    const draft = recipeFromText(`Chili${UNSURE}\nIngredients\n2 t. cumin${UNSURE}\n1 lb beef\nt. nutmeg\nSalt and pepper\nMilk`, null, true)!
+    expect(draft.name).toBe('Chili')
+    expect(draft.ingredients.filter((i) => draft.review!.includes(i.id)).map((i) => i.name)).toEqual(['cumin', 'nutmeg', 'milk'])
+  })
+  it('keeps the flag when columns and split words are rejoined', () => {
+    expect(mergeSplitWords(`3/4 c mo${UNSURE} lasses`)).toBe(`3/4 c molasses${UNSURE}`)
   })
 })

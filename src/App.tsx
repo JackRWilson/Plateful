@@ -21,6 +21,8 @@ const TABS = [
 
 function Page({ path }: { path: string }) {
   const [section, id, action] = path.split('/').slice(1)
+  // A day at the end of the address means the new meal goes on that day's plan.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(action) ? action : undefined
   useLayoutEffect(() => {
     // Braces matter: newer browsers return a promise here, which React would take for a cleanup.
     window.scrollTo(0, id ? 0 : savedScroll(path))
@@ -28,10 +30,10 @@ function Page({ path }: { path: string }) {
 
   if (section === 'shop') return <GroceriesPage />
   if (section === 'settings') return <SettingsPage />
-  if (section === 'import') return id === 'photo' ? <ImportPhotoPage /> : <ImportLinkPage />
+  if (section === 'import') return id === 'photo' ? <ImportPhotoPage date={date} /> : <ImportLinkPage date={date} />
   if (section === 'meals') {
     if (!id) return <MealsPage />
-    if (id === 'new') return <MealEditorPage key="new" />
+    if (id === 'new') return <MealEditorPage key="new" date={date} />
     return action === 'edit' ? <MealEditorPage key={id} id={id} /> : <MealDetailPage key={id} id={id} />
   }
   return <PlanPage />
@@ -48,7 +50,7 @@ function useUpdatePrompt() {
 export function App() {
   const path = usePath()
   useUpdatePrompt()
-  const editing = /^\/meals\/(new|[^/]+\/edit)$/.test(path)
+  const editing = /^\/meals\/(new(\/[^/]+)?|[^/]+\/edit)$/.test(path)
   return (
     <DataProvider>
       {!editing && (

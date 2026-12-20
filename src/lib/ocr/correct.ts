@@ -1,3 +1,4 @@
+import { UNSURE } from './amounts'
 import { CHARACTERS, CLASSES, type Reading } from './engine'
 import { PAIRS, VOCABULARY } from './vocabulary'
 
@@ -60,9 +61,9 @@ export function nearestWord(word: string, inPair: (w: string) => boolean): strin
 
 /** Rejoins words that were detected in two pieces: "mo lasses". */
 export const mergeSplitWords = (text: string) =>
-  text.replace(/(\p{L}{2,}) (\p{L}{3,})/gu, (all, a: string, b: string) => {
+  text.replace(new RegExp(`(\\p{L}{2,})(${UNSURE}?) (\\p{L}{3,})`, 'gu'), (all, a: string, mark: string, b: string) => {
     const known = (w: string) => VOCABULARY.has(w.toLowerCase())
-    return known(a + b) && !known(b) ? a + b : all
+    return known(a + b) && !known(b) ? a + b + mark : all
   })
 
 const matchCase = (word: string, like: string) =>
