@@ -1,6 +1,8 @@
 import { liveQuery } from 'dexie'
 import { db } from './db/db'
 import type { Meal, PlanEntry } from './db/types'
+import { getSettings } from './lib/settings'
+import { changeWeekStart } from './lib/weekStart'
 import { getSyncState, onSyncState, syncNow } from './sync/sync'
 
 /** What the Life Dashboard uses when Plateful runs inside it. Nothing here is used by Plateful itself. */
@@ -15,6 +17,8 @@ export const PlatefulApp = {
   check: () => void syncNow(),
   isLoaded: () => loaded,
   hasMeals: () => meals.size > 0,
+  weekStart: () => getSettings().weekStartsOn,
+  setWeekStart: changeWeekStart,
   onChange: (fn: () => void) => void watchers.add(fn),
   /** The meals planned for a day, in the order they were added. */
   on: (date: string) =>

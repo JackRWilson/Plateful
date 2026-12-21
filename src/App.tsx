@@ -13,6 +13,7 @@ import { SettingsPage } from './features/settings/SettingsPage'
 import { DataProvider } from './lib/data'
 import { goBack, savedScroll, usePath } from './lib/router'
 import { useSwipe } from './lib/swipe'
+import { host } from './sync/sync'
 
 const TABS = [
   { path: '/plan', label: 'Plan', Icon: CalendarDays },
@@ -72,7 +73,7 @@ export function App() {
                 </a>
               ))}
             </nav>
-            <a className="icon-btn" href="#/settings" aria-label="Settings" aria-current={path === '/settings' ? 'page' : undefined}>
+            <a className="icon-btn" href="#/settings" onClick={(e) => { if (host) { e.preventDefault(); host.openSettings() } }} aria-label="Settings" aria-current={path === '/settings' ? 'page' : undefined}>
               <Settings />
             </a>
           </div>

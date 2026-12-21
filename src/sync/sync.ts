@@ -45,7 +45,7 @@ export const syncDb = new SyncDB()
 /** Set by the Life Dashboard, which runs Plateful with its own signed-in connection. */
 declare global {
   interface Window {
-    PLATEFUL_HOST?: { client: SupabaseClient | null }
+    PLATEFUL_HOST?: { client: SupabaseClient | null; openSettings(): void }
   }
 }
 export const host = window.PLATEFUL_HOST
