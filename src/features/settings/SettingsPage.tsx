@@ -5,6 +5,8 @@ import { Segmented } from '../../components/Segmented'
 import { refileWeeks } from '../../db/groceries'
 import type { WeekStartDay } from '../../lib/dates'
 import { updateSettings, useSettings } from '../../lib/settings'
+import { host } from '../../sync/sync'
+import { AccountSection } from './AccountSection'
 import { BackupSection } from './BackupSection'
 
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches
@@ -30,7 +32,8 @@ export function SettingsPage() {
       <SubHead title="Settings" back="/plan" />
 
       <Section title="Preferences">
-        <div className="setting">
+        {/* Inside the dashboard, the dashboard's theme applies. */}
+        {!host && <div className="setting">
           <span>Theme</span>
           <Segmented
             label="Theme"
@@ -42,7 +45,7 @@ export function SettingsPage() {
             ]}
             onChange={(theme) => updateSettings({ theme })}
           />
-        </div>
+        </div>}
         <div className="setting">
           <span>Week starts on</span>
           <Segmented<WeekStartDay>
@@ -57,9 +60,10 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      <AccountSection />
       <BackupSection />
 
-      {!isInstalled() && (
+      {!host && !isInstalled() && (
         <Section title="Install">
           <p className="muted">
             {isApple() ? 'Tap Share, then Add to Home Screen. Otherwise Safari may erase your recipes after a week unused.' : 'Choose Install from the browser menu.'}

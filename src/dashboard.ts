@@ -1,0 +1,36 @@
+import { liveQuery } from 'dexie'
+import { db } from './db/db'
+import type { Meal, PlanEntry } from './db/types'
+import { getSyncState, onSyncState, syncNow } from './sync/sync'
+
+/** What the Life Dashboard uses when Plateful runs inside it. Nothing here is used by Plateful itself. */
+let meals = new Map<string, Meal>()
+let plan = new Map<string, PlanEntry[]>()
+let loaded = false
+const watchers = new Set<() => void>()
+const tell = () => watchers.forEach((fn) => fn())
+
+export const PlatefulApp = {
+  sync: getSyncState,
+  check: () => void syncNow(),
+  isLoaded: () => loaded,
+  hasMeals: () => meals.size > 0,
+  onChange: (fn: () => void) => void watchers.add(fn),
+  /** The meals planned for a day, in the order they were added. */
+  on: (date: string) =>
+    (plan.get(date) ?? []).flatMap((e) => {
+      const m = meals.get(e.mealId)
+      return m ? [{ id: m.id, name: m.name, minutes: (m.prepMinutes ?? 0) + (m.cookMinutes ?? 0) || null, servings: m.servings }] : []
+    }),
+}
+
+export function startDashboard(): void {
+  liveQuery(async () => [await db.meals.toArray(), await db.plan.orderBy('date').toArray()] as const).subscribe(([m, p]) => {
+    meals = new Map(m.map((x) => [x.id, x]))
+    plan = new Map()
+    for (const e of [...p].sort((a, b) => a.createdAt - b.createdAt)) plan.set(e.date, [...(plan.get(e.date) ?? []), e])
+    loaded = true
+    tell()
+  })
+  onSyncState(tell)
+}
