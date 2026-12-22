@@ -8,7 +8,7 @@ export function AccountSection() {
       <h2>Account</h2>
       <div className="card stack">
         {status === 'off' ? (
-          <p className="muted">{host ? 'Sign in from the dashboard’s Settings' : 'Sign in'} to have the same meals, plan and shopping list on all your devices.</p>
+          <p className="muted">{host ? 'Sign in from Orbit’s Settings' : 'Sign in'} to have the same meals, plan and shopping list on all your devices.</p>
         ) : (
           <p>
             Signed in as {email}.{' '}
