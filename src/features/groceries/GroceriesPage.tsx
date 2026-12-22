@@ -72,6 +72,7 @@ export function GroceriesPage() {
       )}
       {items && items.length > 0 && shown.length === 0 && <p className="muted pad">All done.</p>}
 
+      <div className="aisles">
       {CATEGORIES.map((category) => {
         const group = shown.filter((i) => i.category === category)
         if (!group.length) return null
@@ -101,6 +102,7 @@ export function GroceriesPage() {
           </section>
         )
       })}
+      </div>
 
       <AddItem weekStart={weekStart} />
       {detail && <ItemSheet item={detail} onClose={() => setDetailKey(null)} />}

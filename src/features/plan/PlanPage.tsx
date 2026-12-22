@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { BackupNotice } from '../../components/BackupNotice'
 import { Segmented } from '../../components/Segmented'
+import { MealPhoto } from '../../components/MealPhoto'
 import { MonthNav, WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
 import type { Meal } from '../../db/types'
@@ -12,6 +13,7 @@ import { useDirection, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
+import { WeekSummary } from './WeekSummary'
 
 export function PlanPage() {
   const { mealMap } = useData()
@@ -29,7 +31,7 @@ export function PlanPage() {
   const mealsOn = (date: string) => (entries ?? []).filter((e) => e.date === date).flatMap((e) => mealMap.get(e.mealId) ?? [])
 
   return (
-    <div className="page">
+    <div className={monthly ? 'page plan' : 'page plan plan-week'}>
       <h1 className="visually-hidden">Plan</h1>
       <BackupNotice />
       <Segmented
@@ -42,13 +44,17 @@ export function PlanPage() {
         onChange={(view) => updateSettings({ planView: view })}
       />
       {monthly ? <MonthNav /> : <WeekNav />}
-      <div className={slide} key={period}>
-        {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} />}
-        <div className="days">
-          {(monthly ? [selected] : weekDates(weekStart)).map((date) => (
-            <Day key={date} date={date} isToday={date === today} meals={mealsOn(date)} onOpen={() => setOpenDate(date)} />
-          ))}
+      <div className="plan-body">
+        <div className={slide} key={period}>
+          {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} />}
+          <div className="days">
+            {(monthly ? [selected] : weekDates(weekStart)).map((date) => (
+              <Day key={date} date={date} isToday={date === today} meals={mealsOn(date)} onOpen={() => setOpenDate(date)} />
+            ))}
+          </div>
         </div>
+        {/* Shown beside the week on wide screens (styles.css). */}
+        {!monthly && <WeekSummary weekStart={weekStart} mealsOn={mealsOn} />}
       </div>
       {openDate && <MealPicker date={openDate} planned={new Set(mealsOn(openDate).map((m) => m.id))} onClose={() => setOpenDate(null)} />}
     </div>
@@ -85,7 +91,9 @@ function Day({ date, isToday, meals, onOpen }: DayProps) {
             {meals.map((m) => (
               <li key={m.id}>
                 <a className="pill" href={`#/meals/${m.id}`}>
-                  {m.name}
+                  <MealPhoto meal={m} />
+                  <span className="pill-name">{m.name}</span>
+                  {totalMinutes(m) > 0 && <small className="pill-time">{totalMinutes(m)} min</small>}
                 </a>
               </li>
             ))}
@@ -95,3 +103,5 @@ function Day({ date, isToday, meals, onOpen }: DayProps) {
     </section>
   )
 }
+
+const totalMinutes = (m: Meal) => (m.prepMinutes ?? 0) + (m.cookMinutes ?? 0)
