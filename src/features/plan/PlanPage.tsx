@@ -8,7 +8,7 @@ import { MonthNav, WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
 import type { Meal } from '../../db/types'
 import { useData } from '../../lib/data'
-import { dayName, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
+import { dayName, weekdayShort, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
 import { useDirection, usePhone, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { host } from '../../sync/sync'
@@ -86,7 +86,7 @@ function Day({ date, isToday, meals, onOpen }: DayProps) {
             onClick={onOpen}
           >
             <span className="day-number">{dayNumber(date)}</span>
-            <span className="day-name">{dayName(date)}</span>
+            <span className="day-name" data-short={weekdayShort(date)}>{dayName(date)}</span>
             <ChevronRight className="chevron" />
           </button>
         </h2>
