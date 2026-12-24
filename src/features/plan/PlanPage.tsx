@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { BackupNotice } from '../../components/BackupNotice'
 import { Segmented } from '../../components/Segmented'
 import { MealPhoto } from '../../components/MealPhoto'
@@ -15,11 +15,19 @@ import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
 import { WeekSummary } from './WeekSummary'
 
+/** Phones show the plan a week at a time: a month of days is too cramped there. */
+const PHONE = '(max-width: 820px)'
+const usePhone = () => useSyncExternalStore(
+  (fn) => { const q = matchMedia(PHONE); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) },
+  () => matchMedia(PHONE).matches,
+)
+
 export function PlanPage() {
   const { mealMap } = useData()
   const { weekStart, today, selected } = useWeek()
   const { planView, weekStartsOn } = useSettings()
-  const monthly = planView === 'month'
+  const phone = usePhone()
+  const monthly = planView === 'month' && !phone
   const period = monthly ? startOfMonth(selected) : weekStart
   const slide = `slide ${useDirection(period)}`
   const [openDate, setOpenDate] = useState<string | null>(null)
@@ -34,7 +42,7 @@ export function PlanPage() {
     <div className={monthly ? 'page plan' : 'page plan plan-week'}>
       <h1 className="visually-hidden">Plan</h1>
       <BackupNotice />
-      <Segmented
+      {!phone && <Segmented
         label="Calendar view"
         value={planView}
         options={[
@@ -42,7 +50,7 @@ export function PlanPage() {
           ['month', 'Month'],
         ]}
         onChange={(view) => updateSettings({ planView: view })}
-      />
+      />}
       {monthly ? <MonthNav /> : <WeekNav />}
       <div className="plan-body">
         <div className={slide} key={period}>
