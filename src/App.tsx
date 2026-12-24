@@ -9,6 +9,7 @@ import { MealDetailPage } from './features/meals/MealDetailPage'
 import { MealEditorPage } from './features/meals/MealEditorPage'
 import { MealsPage } from './features/meals/MealsPage'
 import { PlanPage } from './features/plan/PlanPage'
+import { PlanTools, TodayMeals } from './features/plan/PlanTools'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { DataProvider } from './lib/data'
 import { goBack, savedScroll, usePath } from './lib/router'
@@ -73,6 +74,8 @@ export function App() {
                 </a>
               ))}
             </nav>
+            {host && !/^\/(shop|settings|import|meals)/.test(path) && <PlanTools />}
+            {host && <TodayMeals />}
             <a className="icon-btn" href="#/settings" onClick={(e) => { if (host) { e.preventDefault(); host.openSettings() } }} aria-label="Settings" aria-current={path === '/settings' ? 'page' : undefined}>
               <Settings />
             </a>

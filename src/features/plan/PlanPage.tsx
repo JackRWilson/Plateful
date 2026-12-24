@@ -11,6 +11,7 @@ import { useData } from '../../lib/data'
 import { dayName, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
 import { useDirection, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
+import { host } from '../../sync/sync'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
 import { WeekSummary } from './WeekSummary'
@@ -42,7 +43,7 @@ export function PlanPage() {
     <div className={monthly ? 'page plan' : 'page plan plan-week'}>
       <h1 className="visually-hidden">Plan</h1>
       <BackupNotice />
-      {!phone && <Segmented
+      {!phone && !host && <Segmented
         label="Calendar view"
         value={planView}
         options={[
