@@ -76,3 +76,10 @@ export function usePhotoUrl(photoId: string | null): string | null {
   }, [photoId])
   return photoId ? (photoUrls.get(photoId) ?? null) : null
 }
+
+const PHONE = '(max-width: 820px)'
+/** A phone-sized screen, kept up to date. */
+export const usePhone = () => useSyncExternalStore(
+  (fn) => { const q = matchMedia(PHONE); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) },
+  () => matchMedia(PHONE).matches,
+)

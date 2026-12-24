@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { BackupNotice } from '../../components/BackupNotice'
 import { Segmented } from '../../components/Segmented'
 import { MealPhoto } from '../../components/MealPhoto'
@@ -9,24 +9,18 @@ import { db } from '../../db/db'
 import type { Meal } from '../../db/types'
 import { useData } from '../../lib/data'
 import { dayName, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
-import { useDirection, useWeek } from '../../lib/hooks'
+import { useDirection, usePhone, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { host } from '../../sync/sync'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
 import { WeekSummary } from './WeekSummary'
 
-/** Phones show the plan a week at a time: a month of days is too cramped there. */
-const PHONE = '(max-width: 820px)'
-const usePhone = () => useSyncExternalStore(
-  (fn) => { const q = matchMedia(PHONE); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) },
-  () => matchMedia(PHONE).matches,
-)
-
 export function PlanPage() {
   const { mealMap } = useData()
   const { weekStart, today, selected } = useWeek()
   const { planView, weekStartsOn } = useSettings()
+  // Phones show the plan a week at a time: a month of days is too cramped there.
   const phone = usePhone()
   const monthly = planView === 'month' && !phone
   const period = monthly ? startOfMonth(selected) : weekStart
@@ -52,7 +46,8 @@ export function PlanPage() {
         ]}
         onChange={(view) => updateSettings({ planView: view })}
       />}
-      {monthly ? <MonthNav /> : <WeekNav />}
+      {/* In Orbit on a wide screen these are in the top bar (PlanTools). */}
+      {(!host || phone) && (monthly ? <MonthNav /> : <WeekNav />)}
       <div className="plan-body">
         <div className={slide} key={period}>
           {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} />}
