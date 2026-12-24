@@ -77,8 +77,8 @@ export function usePhotoUrl(photoId: string | null): string | null {
   return photoId ? (photoUrls.get(photoId) ?? null) : null
 }
 
-const PHONE = '(max-width: 820px)'
-/** A phone-sized screen, kept up to date. */
+const PHONE = '(max-width: 820px), (pointer: coarse) and (max-height: 500px)'
+/** A phone-sized screen, upright or on its side (as short as a phone held sideways, by touch), kept up to date. */
 export const usePhone = () => useSyncExternalStore(
   (fn) => { const q = matchMedia(PHONE); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) },
   () => matchMedia(PHONE).matches,
