@@ -48,3 +48,7 @@ Bump `version` in `package.json` (`npm version minor --no-git-tag-version`). Set
 ## Credits
 
 Text recognition uses PP-OCRv6 by the PaddlePaddle authors (Apache 2.0, see `public/models/LICENSE`). The recognition model is modified: `scripts/slim-ocr-model.py` removes its non-Latin characters. Fonts are Gabarito and Figtree (SIL Open Font License).
+
+## License
+
+[MIT](LICENSE). The OCR model and fonts in Credits keep their own licenses.
