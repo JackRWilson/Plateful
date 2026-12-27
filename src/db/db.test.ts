@@ -4,7 +4,7 @@ import { bySlot, nextSlot } from '../lib/slots'
 import { createBackup, parseBackup, restoreBackup } from './backup'
 import { db } from './db'
 import { addManualItem, refileWeeks } from './groceries'
-import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, removeFromPlan, saveMeal, setSlot, toggleFavorite } from './meals'
+import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, moveInPlan, removeFromPlan, saveMeal, setSlot, toggleFavorite } from './meals'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -64,6 +64,18 @@ describe('breakfast, lunch, dinner and snack', () => {
     expect(await slots()).toEqual(['dinner'])
     await setSlot(day, id, undefined)
     expect(await slots()).toEqual([undefined])
+  })
+  it('moves a meal to another day or part of one, still once a day', async () => {
+    const id = await save('Soup')
+    await addToPlan(day, id, 'lunch')
+    const [{ id: entry }] = await db.plan.toArray()
+    await moveInPlan(entry, '2026-12-15')
+    expect(await db.plan.toArray()).toMatchObject([{ id: entry, date: '2026-12-15', slot: 'lunch' }])
+    await moveInPlan(entry, day, 'snack')
+    expect(await slots()).toEqual(['snack'])
+    await addToPlan('2026-12-15', id)
+    await moveInPlan(entry, '2026-12-15', 'dinner')
+    expect(await db.plan.toArray()).toMatchObject([{ date: '2026-12-15', slot: 'dinner' }])
   })
   it('remembers the slots while it is off', async () => {
     updateSettings({ mealSlots: true })

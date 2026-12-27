@@ -5,11 +5,12 @@ import type { Meal } from '../../db/types'
 import { useData } from '../../lib/data'
 import { addDays, weekDates } from '../../lib/dates'
 import { buildGroceryList } from '../../lib/grocery'
+import type { Grab } from './mealDrag'
 
-const IDEAS = 4
+const IDEAS = 20
 
-/** The week at a glance, beside the plan on wide screens: how full it is, what's left to buy, and ideas. */
-export function WeekSummary({ weekStart, mealsOn }: { weekStart: string; mealsOn(date: string): Meal[] }) {
+/** The week at a glance, beside the plan on wide screens: how full it is, what's left to buy, and meals to drag onto a day. */
+export function WeekSummary({ weekStart, mealsOn, grab }: { weekStart: string; mealsOn(date: string): Meal[]; grab: Grab }) {
   const { meals, mealMap } = useData()
   const dates = weekDates(weekStart)
   const planned = dates.filter((d) => mealsOn(d).length > 0).length
@@ -34,6 +35,7 @@ export function WeekSummary({ weekStart, mealsOn }: { weekStart: string; mealsOn
   )
   const recentIds = new Set(recent?.map((e) => e.mealId))
   const ideas = meals.filter((m) => !recentIds.has(m.id)).slice(0, IDEAS)
+  const favorites = meals.filter((m) => m.favorite)
 
   return (
     <aside className="week-summary" aria-label="This week">
@@ -51,18 +53,28 @@ export function WeekSummary({ weekStart, mealsOn }: { weekStart: string; mealsOn
       {ideas.length > 0 && (
         <section className="card summary">
           <h2>Not had in a while</h2>
-          <ul className="ideas">
-            {ideas.map((m) => (
-              <li key={m.id}>
-                <a href={`#/meals/${m.id}`}>
-                  <MealPhoto meal={m} />
-                  <span>{m.name}{m.favorite && <small> Favorite</small>}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <MealList meals={ideas} grab={grab} />
         </section>
       )}
+      <section className="card summary">
+        <h2>Favorites</h2>
+        {favorites.length ? <MealList meals={favorites} grab={grab} /> : <p className="muted">Star a meal to see it here</p>}
+      </section>
     </aside>
+  )
+}
+
+function MealList({ meals, grab }: { meals: Meal[]; grab: Grab }) {
+  return (
+    <ul className="ideas">
+      {meals.map((m) => (
+        <li key={m.id}>
+          <a href={`#/meals/${m.id}`} {...grab({ meal: m })}>
+            <MealPhoto meal={m} />
+            <span>{m.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

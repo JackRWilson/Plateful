@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { attempt } from '../../components/feedback'
 import { BackupNotice } from '../../components/BackupNotice'
 import { Segmented } from '../../components/Segmented'
 import { MealPhoto } from '../../components/MealPhoto'
 import { MonthNav, WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
+import { addToPlan, moveInPlan } from '../../db/meals'
 import type { Meal, PlanEntry } from '../../db/types'
 import { useData } from '../../lib/data'
 import { dayName, weekdayShort, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
@@ -13,6 +16,8 @@ import { useDirection, usePhone, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { bySlot } from '../../lib/slots'
 import { host } from '../../sync/sync'
+import { DropSlots } from './DropSlots'
+import { dropZone, useMealDrag, type MealDrag } from './mealDrag'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
 import { WeekSummary } from './WeekSummary'
@@ -32,11 +37,15 @@ export function PlanPage() {
     return db.plan.where('date').between(dates[0], dates.at(-1), true, true).sortBy('createdAt')
   }, [period, monthly, weekStartsOn])
 
+  const page = useRef<HTMLDivElement>(null)
+  const drag = useMealDrag(page, ({ meal, entry }, { date, slot }) => void attempt(() => (entry ? moveInPlan(entry.id, date, slot) : addToPlan(date, meal.id, slot))))
+  const { dragged } = drag
+
   const entriesOn = (date: string) => (entries ?? []).filter((e) => e.date === date && mealMap.has(e.mealId))
   const mealsOn = (date: string) => entriesOn(date).map((e) => mealMap.get(e.mealId)!)
 
   return (
-    <div className={monthly ? 'page plan' : 'page plan plan-week'}>
+    <div ref={page} className={`page plan${monthly ? '' : ' plan-week'}${dragged ? ' dragging' : ''}`}>
       <h1 className="visually-hidden">Plan</h1>
       <BackupNotice />
       {!phone && !host && <Segmented
@@ -52,16 +61,24 @@ export function PlanPage() {
       {(!host || phone) && (monthly ? <MonthNav /> : <WeekNav />)}
       <div className="plan-body">
         <div className={slide} key={period}>
-          {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} />}
+          {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} over={drag.over} />}
           <div className="days">
             {(monthly ? [selected] : weekDates(weekStart)).map((date) => (
-              <Day key={date} date={date} isToday={date === today} entries={entriesOn(date)} onOpen={() => setOpenDate(date)} />
+              <Day key={date} date={date} isToday={date === today} entries={entriesOn(date)} drag={drag} onOpen={() => setOpenDate(date)} />
             ))}
           </div>
         </div>
         {/* Shown beside the week on wide screens (styles.css). */}
-        {!monthly && <WeekSummary weekStart={weekStart} mealsOn={mealsOn} />}
+        {!monthly && <WeekSummary weekStart={weekStart} mealsOn={mealsOn} grab={drag.grab} />}
       </div>
+      {dragged &&
+        createPortal(
+          <div ref={drag.ghost} className="drag-ghost" aria-hidden="true">
+            <MealPhoto meal={dragged.meal} />
+            <span>{dragged.meal.name}</span>
+          </div>,
+          document.body,
+        )}
       {openDate && <MealPicker date={openDate} planned={entriesOn(openDate)} onClose={() => setOpenDate(null)} />}
     </div>
   )
@@ -71,13 +88,15 @@ interface DayProps {
   date: string
   isToday: boolean
   entries: PlanEntry[]
+  drag: MealDrag
   onOpen: () => void
 }
 
-function Day({ date, isToday, entries, onOpen }: DayProps) {
+function Day({ date, isToday, entries, drag, onOpen }: DayProps) {
   const { mealSlots } = useSettings()
   return (
-    <section className={isToday ? 'card day day-today' : 'card day'}>
+    <section className={isToday ? 'card day day-today' : 'card day'} {...dropZone(date)} data-over={drag.over?.date === date || undefined}>
+      {mealSlots && drag.dragged && <DropSlots date={date} entries={entries} over={drag.over} />}
       <div className="day-top">
         <h2>
           {/* The button's hit area covers the whole card, under the pills. */}
@@ -99,25 +118,28 @@ function Day({ date, isToday, entries, onOpen }: DayProps) {
               {bySlot(entries).map((g) => (
                 <section key={g.name} className="slot">
                   <h3>{g.name}</h3>
-                  <Pills entries={g.entries} />
+                  <Pills entries={g.entries} drag={drag} />
                 </section>
               ))}
             </div>
           ) : (
-            <Pills entries={entries} />
+            <Pills entries={entries} drag={drag} />
           ))}
       </div>
     </section>
   )
 }
 
-function Pills({ entries }: { entries: PlanEntry[] }) {
+function Pills({ entries, drag }: { entries: PlanEntry[]; drag: MealDrag }) {
   const { mealMap } = useData()
   return (
     <ul className="pills">
-      {entries.flatMap((e) => mealMap.get(e.mealId) ?? []).map((m) => (
+      {entries.flatMap((entry) => {
+        const m = mealMap.get(entry.mealId)
+        return m ? [{ entry, m }] : []
+      }).map(({ entry, m }) => (
         <li key={m.id}>
-          <a className="pill" href={`#/meals/${m.id}`}>
+          <a className="pill" {...drag.grab({ meal: m, entry })} data-dragged={drag.dragged?.entry?.id === entry.id || undefined} href={`#/meals/${m.id}`}>
             <MealPhoto meal={m} />
             <span className="pill-name">{m.name}</span>
             {totalMinutes(m) > 0 && <small className="pill-time">{totalMinutes(m)} min</small>}

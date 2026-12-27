@@ -77,6 +77,19 @@ export async function addToPlan(date: string, mealId: string, slot?: Slot): Prom
   })
 }
 
+/** Moves a planned meal to another day, or part of a day. Without a slot it keeps its own. A meal already on that day stays there once. */
+export async function moveInPlan(id: string, date: string, slot?: Slot): Promise<void> {
+  await db.transaction('rw', db.plan, async () => {
+    const entry = await db.plan.get(id)
+    if (!entry) return
+    const there = await db.plan.where({ date }).filter((e) => e.mealId === entry.mealId && e.id !== id).first()
+    if (there) {
+      await db.plan.delete(id)
+      await setSlot(date, entry.mealId, slot ?? there.slot ?? entry.slot)
+    } else await db.plan.put({ ...entry, date, ...(slot && { slot }) })
+  })
+}
+
 /** Sorts a planned meal into a part of its day, or back out of one. */
 export async function setSlot(date: string, mealId: string, slot: Slot | undefined): Promise<void> {
   await db.plan.where({ date }).filter((e) => e.mealId === mealId).modify((e) => {

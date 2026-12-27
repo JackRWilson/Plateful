@@ -1,9 +1,10 @@
 import { dayNumber, monthDates, shortDate, startOfMonth, weekdayShort } from '../../lib/dates'
 import { useWeek } from '../../lib/hooks'
 import { useSettings } from '../../lib/settings'
+import { dropZone, type Drop } from './mealDrag'
 
 /** A month at a glance. Dots show how many meals a day has, up to three. */
-export function MonthGrid({ countOn }: { countOn: (date: string) => number }) {
+export function MonthGrid({ countOn, over }: { countOn: (date: string) => number; over: Drop | null }) {
   const { selected, today, select } = useWeek()
   const dates = monthDates(selected, useSettings().weekStartsOn)
   const month = startOfMonth(selected)
@@ -19,6 +20,8 @@ export function MonthGrid({ countOn }: { countOn: (date: string) => number }) {
         return (
           <button
             key={date}
+            {...dropZone(date)}
+            data-over={over?.date === date || undefined}
             type="button"
             className={startOfMonth(date) === month ? 'month-day' : 'month-day outside'}
             aria-label={`${weekdayShort(date)}, ${shortDate(date)}, ${count ? `${count} meal${count === 1 ? '' : 's'}` : 'nothing planned'}`}

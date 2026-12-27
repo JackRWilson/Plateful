@@ -4,6 +4,12 @@ import { useEffect, useRef, type RefObject } from 'react'
 const EDGE = 24
 const DISTANCE = 56
 
+/** When a meal was last let go. Dragging one sideways is no swipe. */
+let dragEnd = -1
+export const endedDrag = () => {
+  dragEnd = performance.now()
+}
+
 /** Places where a sideways drag already means something: editing text, choosing, or scrolling a row. */
 function usesSideways(target: EventTarget | null): boolean {
   for (let el = target as Element | null; el instanceof Element; el = el.parentElement) {
@@ -32,7 +38,7 @@ export function useSwipe(swipes: Swipes): void {
       if (!from) return
       const dx = e.changedTouches[0].clientX - from.x
       const dy = e.changedTouches[0].clientY - from.y
-      const quick = e.timeStamp - from.at < 700
+      const quick = e.timeStamp - from.at < 700 && dragEnd < from.at
       from = null
       if (!quick || Math.abs(dx) < DISTANCE || Math.abs(dx) < Math.abs(dy) * 2) return
       latest.current[dx < 0 ? 'left' : 'right']?.()
