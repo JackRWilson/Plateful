@@ -191,6 +191,8 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .day { position: relative; }
 .pill, .ideas a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pill[data-dragged] { opacity: 0.4; }
+.dragging { overflow-anchor: none; }
+.dragging .slot { position: relative; z-index: 1; } /* over the day's own button */
 .dragging, .dragging * { cursor: grabbing !important; }
 .dragging [data-over]:is(.day, .month-day) { outline: 2.5px solid var(--accent); outline-offset: -1px; }
 .drag-ghost {
@@ -201,14 +203,23 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .drag-ghost .photo { flex: none; width: 32px; aspect-ratio: 1; border-radius: 8px; }
 .drag-ghost .plate-empty { width: 18px; height: 18px; border-width: 2px; }
 .drag-ghost span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.drop-slots { position: absolute; z-index: 2; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--raised); }
-.drop-slots[data-stacked] { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); }
-.drop-slot { display: grid; align-content: center; justify-items: center; min-width: 0; overflow: hidden; border: 1.5px dashed var(--line-strong); border-radius: 8px; font-size: 0.8125rem; text-align: center; }
-.drop-slot small { max-width: 100%; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.drop-slot[data-over] { border: 2px solid var(--accent); background: var(--accent-soft); }
 
 /* Days split into breakfast, lunch, dinner and snack */
-.slots { display: grid; gap: 8px; padding-bottom: 12px; }
+/* While dragging, the empty parts are dotted boxes: under each other in a narrow day, side by side in a wide one. */
+.day-top { container-type: inline-size; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px 0; padding-bottom: 12px; }
+.slot { flex: 1 1 100%; min-width: 0; border-radius: 8px; }
+.slot-empty { flex-basis: 25%; }
+.slot-drop { height: 40px; margin: 0 12px; border: 2px dashed var(--line-strong); border-radius: 8px; }
+.slot-empty .slot-drop { margin-inline: 6px; }
+.slot-empty h3 { padding-inline: 8px; }
+@container (max-width: 300px) {
+  .slot-empty { flex-basis: 100%; }
+  .slot-empty .slot-drop { margin-inline: 12px; }
+  .slot-empty h3 { padding-inline: 14px; }
+}
+.slot[data-over] h3 { color: var(--ink); }
+.slot[data-over] :is(.pill, .slot-drop) { border-color: var(--accent); background: var(--accent-soft); }
 .slot h3 { margin: 0; padding: 0 14px 4px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
 .slot .pills { padding-top: 0; padding-bottom: 0; }
 .picker-list .picker-slot { flex: none; width: auto; min-height: 36px; padding: 4px 8px; font-size: 0.9375rem; }

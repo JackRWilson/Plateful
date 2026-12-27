@@ -16,7 +16,6 @@ import { useDirection, usePhone, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { bySlot } from '../../lib/slots'
 import { host } from '../../sync/sync'
-import { DropSlots } from './DropSlots'
 import { dropZone, useMealDrag, type MealDrag } from './mealDrag'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
@@ -94,9 +93,10 @@ interface DayProps {
 
 function Day({ date, isToday, entries, drag, onOpen }: DayProps) {
   const { mealSlots } = useSettings()
+  // While a meal is dragged, the empty parts of each day show too, as places to drop it.
+  const dropping = mealSlots && drag.dragged !== null
   return (
     <section className={isToday ? 'card day day-today' : 'card day'} {...dropZone(date)} data-over={drag.over?.date === date || undefined}>
-      {mealSlots && drag.dragged && <DropSlots date={date} entries={entries} over={drag.over} />}
       <div className="day-top">
         <h2>
           {/* The button's hit area covers the whole card, under the pills. */}
@@ -112,13 +112,18 @@ function Day({ date, isToday, entries, drag, onOpen }: DayProps) {
             <ChevronRight className="chevron" />
           </button>
         </h2>
-        {entries.length > 0 &&
+        {(entries.length > 0 || dropping) &&
           (mealSlots ? (
             <div className="slots">
-              {bySlot(entries).map((g) => (
-                <section key={g.name} className="slot">
+              {bySlot(entries, dropping).map((g) => (
+                <section
+                  key={g.name}
+                  className={g.entries.length ? 'slot' : 'slot slot-empty'}
+                  {...(g.slot && dropZone(date, g.slot))}
+                  data-over={(g.slot && drag.over?.date === date && drag.over.slot === g.slot) || undefined}
+                >
                   <h3>{g.name}</h3>
-                  <Pills entries={g.entries} drag={drag} />
+                  {g.entries.length ? <Pills entries={g.entries} drag={drag} /> : <div className="slot-drop" />}
                 </section>
               ))}
             </div>

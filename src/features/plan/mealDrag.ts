@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { Meal, PlanEntry, Slot } from '../../db/types'
 import { isSlot } from '../../lib/slots'
 import { endedDrag } from '../../lib/swipe'
@@ -37,7 +37,19 @@ function zoneAt(x: number, y: number): Drop | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')
   if (!el) return null
   const { drop, dropSlot } = el.dataset
-  return { date: drop!, slot: isSlot(dropSlot) ? dropSlot : undefined }
+  if (isSlot(dropSlot)) return { date: drop!, slot: dropSlot }
+  // Between or below the parts of a split day, the nearest one. Its name, and the unsorted meals, stand for the day as a whole.
+  let slot: Slot | undefined
+  const head = el.querySelector('.day-head')?.getBoundingClientRect()
+  if (head && y > head.bottom && !document.elementFromPoint(x, y)?.closest('.slot')) {
+    let near = Infinity
+    for (const part of el.querySelectorAll<HTMLElement>('[data-drop-slot]')) {
+      const r = part.getBoundingClientRect()
+      const off = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+      if (off < near && isSlot(part.dataset.dropSlot)) [near, slot] = [off, part.dataset.dropSlot]
+    }
+  }
+  return { date: drop!, slot }
 }
 
 /** Dragging meals with a mouse, or on a touch screen after holding a finger on one. `page` is what scrolls under it. */
@@ -53,15 +65,26 @@ export function useMealDrag(page: RefObject<HTMLElement | null>, onDrop: (item: 
   })
   useEffect(() => () => stop.current?.(), [])
 
+  // Split days grow while dragging. On phones the page scrolls along, so what is under the finger stays there.
+  const anchor = useRef<{ el: Element; top: number } | null>(null)
+  const hold = (el: Element | null | undefined) => {
+    anchor.current = el ? { el, top: el.getBoundingClientRect().top } : null
+  }
+  useLayoutEffect(() => {
+    const a = anchor.current
+    anchor.current = null
+    if (a?.el.isConnected) window.scrollBy(0, a.el.getBoundingClientRect().top - a.top)
+  }, [dragged])
+
   // Has to be there before the finger comes down, or iPhones scroll anyway.
   useEffect(() => {
     const el = page.current
     if (!el) return
-    const hold = (e: TouchEvent) => {
+    const keep = (e: TouchEvent) => {
       if (active.current && e.cancelable) e.preventDefault()
     }
-    el.addEventListener('touchmove', hold, { passive: false })
-    return () => el.removeEventListener('touchmove', hold)
+    el.addEventListener('touchmove', keep, { passive: false })
+    return () => el.removeEventListener('touchmove', keep)
   }, [page])
 
   const grab = useCallback<Grab>((item) => ({
@@ -70,6 +93,7 @@ export function useMealDrag(page: RefObject<HTMLElement | null>, onDrop: (item: 
       if (down.button !== 0 || !down.isPrimary) return
       stop.current?.()
       const touch = down.pointerType !== 'mouse'
+      const source = down.currentTarget
       let x = down.clientX
       let y = down.clientY
       const from = { x, y }
@@ -88,12 +112,20 @@ export function useMealDrag(page: RefObject<HTMLElement | null>, onDrop: (item: 
         const top = touch ? EDGE_TOUCH_TOP : EDGE
         const by = y < top ? y - top : y > window.innerHeight - bottom ? y - window.innerHeight + bottom : 0
         if (by) window.scrollBy(0, Math.max(-14, Math.min(14, by / 5)))
+        // A day with more than fits scrolls by itself.
+        const day = document.elementFromPoint(x, y)?.closest('.day')
+        if (day && day.scrollHeight > day.clientHeight + 1) {
+          const r = day.getBoundingClientRect()
+          if (y > r.bottom - 40) day.scrollTop += 5
+          else if (y < r.top + 60) day.scrollTop -= 5
+        }
         look()
         frame = requestAnimationFrame(follow)
       }
       const start = () => {
         clearTimeout(timer)
         active.current = true
+        if (touch) hold(source)
         setDragged(item)
         frame = requestAnimationFrame(follow)
       }
@@ -135,6 +167,7 @@ export function useMealDrag(page: RefObject<HTMLElement | null>, onDrop: (item: 
         if (!active.current) return
         active.current = false
         endedDrag()
+        if (touch) hold(document.elementFromPoint(x, y)?.closest('.day') ?? source)
         setDragged(null)
         setOver(null)
         // Letting go also counts as a click, which would open the meal.

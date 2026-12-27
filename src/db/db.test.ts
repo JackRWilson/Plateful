@@ -90,6 +90,8 @@ describe('breakfast, lunch, dinner and snack', () => {
   it('groups in the order of the day, unsorted last', () => {
     const entries = [{ slot: undefined }, { slot: 'snack' as const }, { slot: 'breakfast' as const }]
     expect(bySlot(entries).map((g) => g.name)).toEqual(['Breakfast', 'Snack', 'Not sorted'])
+    expect(bySlot(entries, true).map((g) => g.name)).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Not sorted'])
+    expect(bySlot([], true)).toHaveLength(4)
     expect(nextSlot(entries)).toBe('lunch')
   })
   it('is in backups, and an older backup does not unsort', async () => {
