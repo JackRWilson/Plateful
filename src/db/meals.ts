@@ -1,6 +1,6 @@
 import { uid } from '../lib/uid'
 import { db } from './db'
-import type { Meal } from './types'
+import type { Meal, Slot } from './types'
 
 /** Everything the editor can change. `photo` is undefined when it was left alone. */
 export interface MealDraft extends Omit<Meal, 'id' | 'photoId' | 'favorite' | 'createdAt' | 'updatedAt'> {
@@ -66,11 +66,22 @@ export async function toggleFavorite(meal: Meal): Promise<void> {
   await db.meals.update(meal.id, { favorite: !meal.favorite })
 }
 
-/** Plans a meal for a day. A meal appears at most once per day. */
-export async function addToPlan(date: string, mealId: string): Promise<void> {
+/** Plans a meal for a day. A meal appears at most once per day: planning it again only moves it to the given slot. */
+export async function addToPlan(date: string, mealId: string, slot?: Slot): Promise<void> {
   await db.transaction('rw', db.plan, async () => {
-    if (await db.plan.where({ date }).filter((e) => e.mealId === mealId).count()) return
-    await db.plan.add({ id: uid(), date, mealId, createdAt: Date.now() })
+    if (await db.plan.where({ date }).filter((e) => e.mealId === mealId).count()) {
+      if (slot) await setSlot(date, mealId, slot)
+      return
+    }
+    await db.plan.add({ id: uid(), date, mealId, ...(slot && { slot }), createdAt: Date.now() })
+  })
+}
+
+/** Sorts a planned meal into a part of its day, or back out of one. */
+export async function setSlot(date: string, mealId: string, slot: Slot | undefined): Promise<void> {
+  await db.plan.where({ date }).filter((e) => e.mealId === mealId).modify((e) => {
+    if (slot) e.slot = slot
+    else delete e.slot
   })
 }
 

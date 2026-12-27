@@ -3,16 +3,18 @@ import { useState } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { MealPhoto } from '../../components/MealPhoto'
+import { Segmented } from '../../components/Segmented'
 import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
 import { WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
 import { addToPlan, deleteMeals, duplicateMeal } from '../../db/meals'
-import type { Meal } from '../../db/types'
+import type { Meal, Slot } from '../../db/types'
 import { useData } from '../../lib/data'
 import { dayName, shortDay, weekDates } from '../../lib/dates'
 import { useWeek } from '../../lib/hooks'
 import { navigate } from '../../lib/router'
+import { SLOTS, useMealSlots } from '../../lib/slots'
 import { formatAmount } from '../../lib/units'
 import { formatMinutes } from './mealUtils'
 
@@ -152,10 +154,12 @@ function AddToPlanSheet({ meal, onClose }: { meal: Meal; onClose: () => void }) 
   const { weekStart, today } = useWeek()
   const dates = weekDates(weekStart)
   const [chosen, setChosen] = useState(today)
+  const split = useMealSlots()
+  const [slot, setSlot] = useState<Slot>('dinner')
   const date = dates.includes(chosen) ? chosen : dates[0]
 
   const save = async () => {
-    if (await attempt(() => addToPlan(date, meal.id))) {
+    if (await attempt(() => addToPlan(date, meal.id, split ? slot : undefined))) {
       toast(`Added to ${dayName(date)}`, { label: 'View plan', run: () => navigate('/plan') })
     }
     onClose()
@@ -171,6 +175,7 @@ function AddToPlanSheet({ meal, onClose }: { meal: Meal; onClose: () => void }) 
             </button>
           ))}
         </div>
+        {split && <Segmented label="Meal of the day" value={slot} options={SLOTS} onChange={setSlot} />}
         <button type="button" className="btn btn-primary btn-block" onClick={save}>
           Add to {dayName(date)}
         </button>

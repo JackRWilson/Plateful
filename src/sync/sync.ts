@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { backUpNow } from '../db/autoBackup'
 import { db } from '../db/db'
 import { refileWeeks } from '../db/groceries'
-import { cleanSettings, getSettings, updateSettings } from '../lib/settings'
+import { cleanSettings, getSettings, onSettings, updateSettings } from '../lib/settings'
 import { emptyDoc, keyOf, mergeDocs, sameDocs, type SyncDoc } from './merge'
 
 /*
@@ -92,7 +92,8 @@ function identify(next: User | null) {
 
 async function readLocal(): Promise<SyncDoc> {
   const [meals, plan, checks, manual, categories] = await Promise.all([db.meals.toArray(), db.plan.toArray(), db.checks.toArray(), db.manual.toArray(), db.categories.toArray()])
-  return { meals, plan, checks, manual, categories, settings: { weekStartsOn: getSettings().weekStartsOn } }
+  const { weekStartsOn, mealSlots } = getSettings()
+  return { meals, plan, checks, manual, categories, settings: { weekStartsOn, mealSlots } }
 }
 
 const TABLES = ['meals', 'plan', 'checks', 'manual', 'categories'] as const
@@ -181,16 +182,17 @@ async function round(who: string): Promise<void> {
   for (let attempt = 0; attempt < 5; attempt++) {
     await fetchRemote()
     if (user?.id !== who) return
-    const { merged, weekChanged } = await db.transaction('rw', TABLES.map((t) => db[t]), async () => {
+    const { merged, mine } = await db.transaction('rw', TABLES.map((t) => db[t]), async () => {
       const mine = await readLocal()
       // A device that suddenly has nothing has more likely lost its data than deleted every meal.
       const lost = !mine.meals.length && base.doc.meals.length > 1
       const merged = mergeDocs(lost ? emptyDoc() : base.doc, mine, remote)
       if (!sameDocs(mine, merged)) await writeLocal(mine, merged)
-      return { merged, weekChanged: merged.settings.weekStartsOn !== mine.settings.weekStartsOn }
+      return { merged, mine }
     })
-    if (weekChanged) {
-      const { weekStartsOn } = cleanSettings(merged.settings)
+    const { weekStartsOn, mealSlots } = cleanSettings(merged.settings)
+    if (mealSlots !== mine.settings.mealSlots) updateSettings({ mealSlots })
+    if (merged.settings.weekStartsOn !== mine.settings.weekStartsOn) {
       updateSettings({ weekStartsOn })
       await refileWeeks(weekStartsOn)
       continue // the lists were refiled, so merge once more
@@ -258,6 +260,7 @@ export function startSync(): void {
     // Our own writes come through here too. They cost one quick check that finds nothing to do.
     if (Object.keys(parts).some((k) => k.startsWith('idb://plateful/'))) soon()
   })
+  onSettings(soon)
   const look = () => void (document.visibilityState === 'visible' && syncNow())
   document.addEventListener('visibilitychange', () => (document.hidden ? timer && void syncNow() : look()))
   window.addEventListener('focus', look)

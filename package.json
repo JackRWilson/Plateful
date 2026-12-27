@@ -2,7 +2,7 @@
   "name": "plateful",
   "private": true,
   "license": "MIT",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "ocr-assets": "node scripts/copy-ocr-assets.mjs",

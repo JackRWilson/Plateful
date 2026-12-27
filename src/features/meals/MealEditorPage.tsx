@@ -13,7 +13,7 @@ import { dayName } from '../../lib/dates'
 import { goBack, navigate, setLeaveGuard } from '../../lib/router'
 import { uid } from '../../lib/uid'
 import { formatQuantity, parseQuantity, UNITS } from '../../lib/units'
-import { allTags, peekPendingDraft, setPendingDraft } from './mealUtils'
+import { allTags, peekPendingDraft, peekPendingSlot, setPendingDraft } from './mealUtils'
 
 interface IngredientRow {
   id: string
@@ -162,7 +162,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
         },
         id,
       )
-      if (date) await addToPlan(date, savedId)
+      if (date) await addToPlan(date, savedId, peekPendingSlot())
     })
     setSaving(false)
     if (!ok) return

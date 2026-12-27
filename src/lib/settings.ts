@@ -9,10 +9,12 @@ export interface Settings {
   hideChecked: boolean
   planView: 'week' | 'month'
   mealsView: 'grid' | 'list'
+  /** Splits each day into breakfast, lunch, dinner and snack. */
+  mealSlots: boolean
 }
 
 const KEY = 'plateful.settings'
-const DEFAULTS: Settings = { theme: 'system', weekStartsOn: 1, hideChecked: false, planView: 'week', mealsView: 'grid' }
+const DEFAULTS: Settings = { theme: 'system', weekStartsOn: 1, hideChecked: false, planView: 'week', mealsView: 'grid', mealSlots: false }
 
 /** Keeps only known, valid values, whatever an old version or a backup file contains. */
 export function cleanSettings(raw: unknown): Settings {
@@ -23,6 +25,7 @@ export function cleanSettings(raw: unknown): Settings {
     hideChecked: r.hideChecked === true,
     planView: r.planView === 'month' ? 'month' : 'week',
     mealsView: r.mealsView === 'list' ? 'list' : 'grid',
+    mealSlots: r.mealSlots === true,
   }
 }
 
@@ -51,14 +54,20 @@ export function updateSettings(patch: Partial<Settings>): void {
   listeners.forEach((l) => l())
 }
 
-export const useSettings = () =>
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => current,
-  )
+export function onSettings(fn: () => void) {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
+export const useSettings = () => useSyncExternalStore(onSettings, getSettings)
+
+// Another tab changed them. Without this, this tab's old copy would count as a change of its own and be synced.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  const { weekStartsOn, mealSlots } = load()
+  if (weekStartsOn === current.weekStartsOn && mealSlots === current.mealSlots) return
+  current = { ...current, weekStartsOn, mealSlots }
+  listeners.forEach((l) => l())
+})
 
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 

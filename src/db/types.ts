@@ -29,11 +29,15 @@ export interface Photo {
   blob: Blob
 }
 
+export type Slot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+
 export interface PlanEntry {
   id: string
   /** Local calendar date, YYYY-MM-DD. */
   date: string
   mealId: string
+  /** Kept while the day isn't split into meals, so turning that back on finds everything where it was. */
+  slot?: Slot
   createdAt: number
 }
 

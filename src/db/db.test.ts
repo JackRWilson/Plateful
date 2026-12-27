@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { updateSettings } from '../lib/settings'
+import { cleanSettings, getSettings, updateSettings } from '../lib/settings'
+import { bySlot, nextSlot } from '../lib/slots'
 import { createBackup, parseBackup, restoreBackup } from './backup'
 import { db } from './db'
 import { addManualItem, refileWeeks } from './groceries'
-import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, removeFromPlan, saveMeal, toggleFavorite } from './meals'
+import { addToPlan, deleteMeals, duplicateMeal, emptyDraft, removeFromPlan, saveMeal, setSlot, toggleFavorite } from './meals'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
@@ -41,6 +42,55 @@ describe('meals', () => {
     for (const mealId of [a, b]) await addToPlan('2026-12-14', mealId)
     await deleteMeals([a])
     expect((await db.plan.toArray()).map((e) => e.mealId)).toEqual([b])
+  })
+})
+
+describe('breakfast, lunch, dinner and snack', () => {
+  const day = '2026-12-14'
+  const slots = async () => (await db.plan.where({ date: day }).sortBy('createdAt')).map((e) => e.slot)
+
+  it('is off unless turned on', () => {
+    expect(cleanSettings({}).mealSlots).toBe(false)
+    expect(cleanSettings({ mealSlots: true }).mealSlots).toBe(true)
+  })
+  it('sorts, moves and unsorts a planned meal, still once a day', async () => {
+    const id = await save('Soup')
+    await addToPlan(day, id)
+    expect(await slots()).toEqual([undefined])
+    await addToPlan(day, id, 'lunch')
+    expect(await slots()).toEqual(['lunch'])
+    await setSlot(day, id, 'dinner')
+    await addToPlan(day, id)
+    expect(await slots()).toEqual(['dinner'])
+    await setSlot(day, id, undefined)
+    expect(await slots()).toEqual([undefined])
+  })
+  it('remembers the slots while it is off', async () => {
+    updateSettings({ mealSlots: true })
+    await addToPlan(day, await save('Soup'), 'lunch')
+    updateSettings({ mealSlots: false })
+    expect(getSettings().mealSlots).toBe(false)
+    await addToPlan(day, await save('Cake'))
+    updateSettings({ mealSlots: true })
+    expect(await slots()).toEqual(['lunch', undefined])
+    updateSettings({ mealSlots: false })
+  })
+  it('groups in the order of the day, unsorted last', () => {
+    const entries = [{ slot: undefined }, { slot: 'snack' as const }, { slot: 'breakfast' as const }]
+    expect(bySlot(entries).map((g) => g.name)).toEqual(['Breakfast', 'Snack', 'Not sorted'])
+    expect(nextSlot(entries)).toBe('lunch')
+  })
+  it('is in backups, and an older backup does not unsort', async () => {
+    const id = await save('Soup')
+    await addToPlan(day, id)
+    const [{ id: entry }] = await db.plan.toArray()
+    const file = (slot?: string) => parseBackup(JSON.stringify({ app: 'plateful', version: 1, meals: [{ id, name: 'Soup' }], plan: [{ id: entry, date: day, mealId: id, slot }] }))
+    await restoreBackup(file('lunch'), 'merge')
+    expect(await slots()).toEqual(['lunch'])
+    await restoreBackup(file(), 'merge')
+    expect(await slots()).toEqual(['lunch'])
+    await restoreBackup(file('brunch'), 'replace')
+    expect(await slots()).toEqual([undefined])
   })
 })
 

@@ -41,6 +41,27 @@ describe('merging a device with the account', () => {
     expect(mergeDocs(base, mine, doc({ ...base, plan: [plan('2', 'a')] })).plan).toHaveLength(1)
     expect(mergeDocs(base, mine, doc({ meals: [meal('b')] })).plan).toEqual([])
   })
+  it('carries the split day across devices, off until someone turns it on', () => {
+    const on = doc({ settings: { weekStartsOn: 1, mealSlots: true }, meals: [meal('a')] })
+    const off = doc({ settings: { weekStartsOn: 1, mealSlots: false }, meals: [meal('a')] })
+    const old = doc({ meals: [meal('a')] })
+    const slots = (base: SyncDoc, mine: SyncDoc, theirs: SyncDoc) => mergeDocs(base, mine, theirs).settings.mealSlots
+    expect(slots(emptyDoc(), off, on)).toBe(true) // a newly linked device
+    expect(slots(off, off, on)).toBe(true)
+    expect(slots(on, on, off)).toBe(false)
+    // Devices last synced by a version without the setting, in either order.
+    expect(slots(old, off, on)).toBe(true)
+    expect(slots(old, on, off)).toBe(true)
+    // An older version saving to the account drops the setting, but does not turn it off.
+    expect(slots(on, on, old)).toBe(true)
+  })
+  it('carries which part of the day a meal is for', () => {
+    const base = doc({ meals: [meal('a')], plan: [plan('1', 'a')] })
+    const sorted = doc({ ...base, plan: [{ ...plan('1', 'a'), slot: 'lunch' }] })
+    expect(mergeDocs(base, base, sorted).plan[0].slot).toBe('lunch')
+    expect(mergeDocs(sorted, base, sorted).plan[0].slot).toBeUndefined()
+    expect(mergeDocs(doc({ meals: base.meals }), base, doc({ ...base, plan: [{ ...plan('2', 'a'), slot: 'snack' }] })).plan).toMatchObject([{ id: '1', slot: 'snack' }])
+  })
   it('unticks what was unticked elsewhere', () => {
     const ticked = doc({ checks: [{ weekStart: '2026-12-14', itemKey: 'milk', amount: 1 }] })
     expect(mergeDocs(ticked, ticked, doc({})).checks).toEqual([])

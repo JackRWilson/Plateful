@@ -40,27 +40,35 @@ function mergeRows<T>(key: (row: T) => string, base: T[], mine: T[], theirs: T[]
   return [...new Set([...m.keys(), ...t.keys()])].flatMap((k) => mergeOne(b.get(k), m.get(k), t.get(k), newer) ?? [])
 }
 
+/** What a setting counts as where a version of Plateful without it left it out. */
+const BEFORE: Record<string, unknown> = { mealSlots: false }
+
 /** Combines this device with the account. `base` is what both had at the last sync, or empty the first time. */
 export function mergeDocs(base: SyncDoc, mine: SyncDoc, theirs: SyncDoc): SyncDoc {
   const plan = mergeRows(keyOf.plan, base.plan, mine.plan, theirs.plan)
   const meals = mergeRows(keyOf.meals, base.meals, mine.meals, theirs.meals, (a, b) => (b.updatedAt > a.updatedAt ? b : a))
   // Deleting a meal here while planning it there would leave a plan for nothing: the plan goes too.
   const ids = new Set(meals.map((m) => m.id))
-  const days = new Set<string>()
+  const days = new Map<string, PlanEntry>()
+  for (const e of plan) {
+    if (!ids.has(e.mealId)) continue
+    // Planned on two devices: once is enough, in the part of the day either of them chose.
+    const day = `${e.date}|${e.mealId}`
+    const kept = days.get(day)
+    if (!kept) days.set(day, e)
+    else if (!kept.slot && e.slot) days.set(day, { ...kept, slot: e.slot })
+  }
   const settings: Record<string, unknown> = {}
   const first = !base.meals.length && !Object.keys(base.settings).length
   for (const k of new Set([...Object.keys(mine.settings), ...Object.keys(theirs.settings)])) {
     // The first time, the account's settings win: they are the ones used on other devices.
-    settings[k] = first && k in theirs.settings ? theirs.settings[k] : mergeOne(base.settings[k], mine.settings[k], theirs.settings[k], (a) => a)
+    const was = base.settings[k] ?? BEFORE[k]
+    // Missing in the account means an older version saved last, not that anyone changed it.
+    settings[k] = first && k in theirs.settings ? theirs.settings[k] : mergeOne(was, mine.settings[k] ?? was, theirs.settings[k] ?? was, (a) => a)
   }
   return {
     meals,
-    plan: plan.filter((e) => {
-      const day = `${e.date}|${e.mealId}`
-      if (!ids.has(e.mealId) || days.has(day)) return false
-      days.add(day) // planned on two devices: once is enough
-      return true
-    }),
+    plan: [...days.values()],
     checks: mergeRows(keyOf.checks, base.checks, mine.checks, theirs.checks, (a, b) => (b.amount > a.amount ? b : a)),
     manual: mergeRows(keyOf.manual, base.manual, mine.manual, theirs.manual),
     categories: mergeRows(keyOf.categories, base.categories, mine.categories, theirs.categories),

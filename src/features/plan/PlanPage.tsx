@@ -6,11 +6,12 @@ import { Segmented } from '../../components/Segmented'
 import { MealPhoto } from '../../components/MealPhoto'
 import { MonthNav, WeekNav } from '../../components/WeekNav'
 import { db } from '../../db/db'
-import type { Meal } from '../../db/types'
+import type { Meal, PlanEntry } from '../../db/types'
 import { useData } from '../../lib/data'
 import { dayName, weekdayShort, monthDates, startOfMonth, dayNumber, shortDate, weekDates } from '../../lib/dates'
 import { useDirection, usePhone, useWeek } from '../../lib/hooks'
 import { updateSettings, useSettings } from '../../lib/settings'
+import { bySlot } from '../../lib/slots'
 import { host } from '../../sync/sync'
 import { MealPicker } from './MealPicker'
 import { MonthGrid } from './MonthGrid'
@@ -31,7 +32,8 @@ export function PlanPage() {
     return db.plan.where('date').between(dates[0], dates.at(-1), true, true).sortBy('createdAt')
   }, [period, monthly, weekStartsOn])
 
-  const mealsOn = (date: string) => (entries ?? []).filter((e) => e.date === date).flatMap((e) => mealMap.get(e.mealId) ?? [])
+  const entriesOn = (date: string) => (entries ?? []).filter((e) => e.date === date && mealMap.has(e.mealId))
+  const mealsOn = (date: string) => entriesOn(date).map((e) => mealMap.get(e.mealId)!)
 
   return (
     <div className={monthly ? 'page plan' : 'page plan plan-week'}>
@@ -53,14 +55,14 @@ export function PlanPage() {
           {monthly && <MonthGrid countOn={(date) => mealsOn(date).length} />}
           <div className="days">
             {(monthly ? [selected] : weekDates(weekStart)).map((date) => (
-              <Day key={date} date={date} isToday={date === today} meals={mealsOn(date)} onOpen={() => setOpenDate(date)} />
+              <Day key={date} date={date} isToday={date === today} entries={entriesOn(date)} onOpen={() => setOpenDate(date)} />
             ))}
           </div>
         </div>
         {/* Shown beside the week on wide screens (styles.css). */}
         {!monthly && <WeekSummary weekStart={weekStart} mealsOn={mealsOn} />}
       </div>
-      {openDate && <MealPicker date={openDate} planned={new Set(mealsOn(openDate).map((m) => m.id))} onClose={() => setOpenDate(null)} />}
+      {openDate && <MealPicker date={openDate} planned={entriesOn(openDate)} onClose={() => setOpenDate(null)} />}
     </div>
   )
 }
@@ -68,11 +70,12 @@ export function PlanPage() {
 interface DayProps {
   date: string
   isToday: boolean
-  meals: Meal[]
+  entries: PlanEntry[]
   onOpen: () => void
 }
 
-function Day({ date, isToday, meals, onOpen }: DayProps) {
+function Day({ date, isToday, entries, onOpen }: DayProps) {
+  const { mealSlots } = useSettings()
   return (
     <section className={isToday ? 'card day day-today' : 'card day'}>
       <div className="day-top">
@@ -90,21 +93,38 @@ function Day({ date, isToday, meals, onOpen }: DayProps) {
             <ChevronRight className="chevron" />
           </button>
         </h2>
-        {meals.length > 0 && (
-          <ul className="pills">
-            {meals.map((m) => (
-              <li key={m.id}>
-                <a className="pill" href={`#/meals/${m.id}`}>
-                  <MealPhoto meal={m} />
-                  <span className="pill-name">{m.name}</span>
-                  {totalMinutes(m) > 0 && <small className="pill-time">{totalMinutes(m)} min</small>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        {entries.length > 0 &&
+          (mealSlots ? (
+            <div className="slots">
+              {bySlot(entries).map((g) => (
+                <section key={g.name} className="slot">
+                  <h3>{g.name}</h3>
+                  <Pills entries={g.entries} />
+                </section>
+              ))}
+            </div>
+          ) : (
+            <Pills entries={entries} />
+          ))}
       </div>
     </section>
+  )
+}
+
+function Pills({ entries }: { entries: PlanEntry[] }) {
+  const { mealMap } = useData()
+  return (
+    <ul className="pills">
+      {entries.flatMap((e) => mealMap.get(e.mealId) ?? []).map((m) => (
+        <li key={m.id}>
+          <a className="pill" href={`#/meals/${m.id}`}>
+            <MealPhoto meal={m} />
+            <span className="pill-name">{m.name}</span>
+            {totalMinutes(m) > 0 && <small className="pill-time">{totalMinutes(m)} min</small>}
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 

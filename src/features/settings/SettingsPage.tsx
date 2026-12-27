@@ -53,6 +53,19 @@ export function SettingsPage() {
             onChange={changeWeekStart}
           />
         </div>
+        <div className="setting">
+          <span>Breakfast, lunch, dinner and snack</span>
+          <Segmented<number>
+            label="Breakfast, lunch, dinner and snack"
+            value={Number(settings.mealSlots)}
+            options={[
+              [0, 'Off'],
+              [1, 'On'],
+            ]}
+            onChange={(on) => updateSettings({ mealSlots: on === 1 })}
+          />
+          <small className="muted">Splits each day of the plan. Turned off, meals go back to one list, and their places are remembered.</small>
+        </div>
       </Section>}
 
       <AccountSection />

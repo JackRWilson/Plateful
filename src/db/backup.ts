@@ -1,4 +1,5 @@
 import { CATEGORIES } from '../lib/categories'
+import { isSlot } from '../lib/slots'
 import { cleanSettings, getSettings, updateSettings } from '../lib/settings'
 import { uid } from '../lib/uid'
 import { db } from './db'
@@ -114,7 +115,7 @@ export function parseBackup(text: string): ParsedBackup {
     photos,
     plan: rows(raw.plan)
       .filter((e) => str(e.id) && isDate(e.date) && mealIds.has(str(e.mealId)))
-      .map((e) => ({ id: str(e.id), date: e.date as string, mealId: str(e.mealId), createdAt: time(e.createdAt) })),
+      .map((e) => ({ id: str(e.id), date: e.date as string, mealId: str(e.mealId), ...(isSlot(e.slot) && { slot: e.slot }), createdAt: time(e.createdAt) })),
     checks: rows(raw.checks)
       .filter((c) => isDate(c.weekStart) && str(c.itemKey))
       .map((c) => ({ weekStart: c.weekStart as string, itemKey: str(c.itemKey), amount: num(c.amount) ?? 0 })),
@@ -143,7 +144,9 @@ export async function restoreBackup(b: ParsedBackup, mode: 'merge' | 'replace'):
     }
     await db.photos.bulkPut(b.photos)
     await db.meals.bulkPut(b.meals)
-    await db.plan.bulkPut(b.plan)
+    // A backup from before a meal was sorted doesn't unsort it. After "replace" there is nothing here to keep.
+    const planned = await db.plan.bulkGet(b.plan.map((e) => e.id))
+    await db.plan.bulkPut(b.plan.map((e, i) => (e.slot || !planned[i]?.slot ? e : { ...e, slot: planned[i].slot })))
     await db.checks.bulkPut(b.checks)
     await db.manual.bulkPut(b.manual)
     await db.categories.bulkPut(b.categories)

@@ -1,5 +1,5 @@
 import type { MealDraft } from '../../db/meals'
-import type { Meal } from '../../db/types'
+import type { Meal, Slot } from '../../db/types'
 
 export function formatMinutes(total: number): string {
   const h = Math.floor(total / 60)
@@ -42,4 +42,11 @@ let pending: PendingDraft | null = null
 export const setPendingDraft = (draft: MealDraft | null, scans: Blob[] = []) => {
   pending = draft && { draft, scans }
 }
+/** The part of the day the new meal was started from. Kept like the draft, so it lasts through an import. */
+let pendingSlot: Slot | undefined
+export const setPendingSlot = (slot: Slot | undefined) => {
+  pendingSlot = slot
+}
+export const peekPendingSlot = () => pendingSlot
+
 export const peekPendingDraft = () => pending
