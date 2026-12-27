@@ -60,15 +60,21 @@ export function useWeek() {
 // Photo ids are never reused for a different image, so URLs can be cached by id.
 const photoUrls = new Map<string, string>()
 
+export async function loadPhoto(photoId: string): Promise<string | null> {
+  if (!photoUrls.has(photoId)) {
+    const photo = await db.photos.get(photoId)
+    if (photo && !photoUrls.has(photoId)) photoUrls.set(photoId, URL.createObjectURL(photo.blob))
+  }
+  return photoUrls.get(photoId) ?? null
+}
+
 export function usePhotoUrl(photoId: string | null): string | null {
   const [, refresh] = useState(0)
   useEffect(() => {
     if (!photoId || photoUrls.has(photoId)) return
     let live = true
-    db.photos.get(photoId).then((photo) => {
-      if (!photo) return
-      if (!photoUrls.has(photoId)) photoUrls.set(photoId, URL.createObjectURL(photo.blob))
-      if (live) refresh((n) => n + 1)
+    void loadPhoto(photoId).then((url) => {
+      if (url && live) refresh((n) => n + 1)
     })
     return () => {
       live = false
