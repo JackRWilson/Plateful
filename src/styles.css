@@ -244,8 +244,8 @@ progress:indeterminate { animation: pulse 1.2s ease-in-out infinite alternate; }
 .editor > .note { margin: 0; }
 .editor fieldset { display: grid; gap: 10px; }
 .editor legend { font-size: 1.25rem; padding: 0; margin-bottom: 10px; }
-.photo-field { display: flex; gap: 8px; align-items: end; }
-.photo-field.has-photo { position: relative; aspect-ratio: 16 / 10; padding: 12px; border-radius: var(--radius); overflow: hidden; }
+.photo-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.photo-field.has-photo { position: relative; align-content: end; aspect-ratio: 16 / 10; padding: 12px; border-radius: var(--radius); overflow: hidden; }
 .photo-field img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .photo-field .btn { position: relative; }
 .field-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

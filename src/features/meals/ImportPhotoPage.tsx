@@ -1,8 +1,10 @@
 import { Camera } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { PasteImageButton } from '../../components/PasteImageButton'
 import { SubHead } from '../../components/SubHead'
 import { emptyDraft } from '../../db/meals'
 import { readTextFromImage, type OcrProgress } from '../../lib/ocr'
+import { usePasteImages } from '../../lib/pasteImage'
 import { recipeFromText } from '../../lib/recipeImport'
 import { navigate } from '../../lib/router'
 import { setPendingDraft } from './mealUtils'
@@ -46,10 +48,12 @@ export function ImportPhotoPage({ date }: { date?: string }) {
     if (!signal.aborted) setProgress(null)
   }
 
+  usePasteImages((files) => void read(files))
+
   return (
     <div className="page stack">
       <SubHead title="Scan a recipe" back={date ? '/plan' : '/meals'} />
-      <p className="muted">Fill the frame. If there’s a back, select both photos.</p>
+      <p className="muted">Take a photo, upload one, or paste a screenshot. If there’s a back, select both photos.</p>
 
       {preview && <img className="scan" src={preview} alt="The recipe photo you chose" />}
       {progress ? (
@@ -58,10 +62,13 @@ export function ImportPhotoPage({ date }: { date?: string }) {
           <progress value={progress.value || undefined} max={1} />
         </label>
       ) : (
-        <label className="btn btn-primary btn-block">
-          <Camera /> {preview ? 'Choose another' : 'Add photo'}
-          <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => read([...(e.target.files ?? [])])} />
-        </label>
+        <>
+          <label className="btn btn-primary btn-block">
+            <Camera /> {preview ? 'Choose another' : 'Take or upload photo'}
+            <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => read([...(e.target.files ?? [])])} />
+          </label>
+          <PasteImageButton className="btn btn-block" onImages={(files) => void read(files)} />
+        </>
       )}
       {problem && (
         <p className="card note" role="alert">

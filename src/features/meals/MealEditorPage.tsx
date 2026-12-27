@@ -1,6 +1,7 @@
 import { Camera, Check, ClipboardList, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { attempt, confirm, toast } from '../../components/feedback'
+import { PasteImageButton } from '../../components/PasteImageButton'
 import { SubHead } from '../../components/SubHead'
 import { Sheet } from '../../components/Sheet'
 import { addToPlan, emptyDraft, saveMeal } from '../../db/meals'
@@ -8,6 +9,7 @@ import type { Ingredient } from '../../db/types'
 import { useData } from '../../lib/data'
 import { usePhotoUrl } from '../../lib/hooks'
 import { resizeImage } from '../../lib/image'
+import { usePasteImages } from '../../lib/pasteImage'
 import { parseIngredientLines } from '../../lib/ingredients'
 import { dayName } from '../../lib/dates'
 import { goBack, navigate, setLeaveGuard } from '../../lib/router'
@@ -89,6 +91,16 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
   }, [dirty])
   useEffect(() => () => setPendingDraft(null), [])
 
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      setPhoto(await resizeImage(file))
+    } catch (e) {
+      toast((e as Error).message)
+    }
+  }
+  usePasteImages(([file]) => void pickPhoto(file))
+
   if (id && !meal) {
     return (
       <div className="page">
@@ -110,15 +122,6 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
     const step = { id: uid(), text: '' }
     setForm((f) => ({ ...f, steps: [...f.steps, step] }))
     setFocusId(step.id)
-  }
-
-  const pickPhoto = async (file: File | undefined) => {
-    if (!file) return
-    try {
-      setPhoto(await resizeImage(file))
-    } catch (e) {
-      toast((e as Error).message)
-    }
   }
 
   const tagList = form.tags.split(',').map((t) => t.trim()).filter(Boolean)
@@ -210,6 +213,7 @@ export function MealEditorPage({ id, date }: { id?: string; date?: string }) {
           <Camera /> {photoUrl ? 'Change photo' : 'Add photo'}
           <input type="file" accept="image/*" className="visually-hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
         </label>
+        <PasteImageButton className="btn btn-small" onImages={([file]) => void pickPhoto(file)} />
         {photoUrl && (
           <button type="button" className="btn btn-small" onClick={() => setPhoto(meal?.photoId ? null : undefined)}>
             Remove

@@ -45,7 +45,7 @@ export function AddMealSheet({ date, slot, onClose }: Props) {
         </a>
         <a className="option" href={`#/import/photo${day}`}>
           <Camera />
-          <strong>Scan a recipe</strong>
+          <strong>Scan a photo or screenshot</strong>
         </a>
         <label className="option">
           <Image />
